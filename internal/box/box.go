@@ -31,6 +31,7 @@ type Context struct {
 	Address   string // unix://, tcp://, ssh://; "" for Apple container, which has no socket
 	Namespace string // containerd only
 	Manual    bool   // added by the user in boxu, not found on the machine
+	Identity  string // the ssh key of a Podman connection that has one
 }
 
 // Key names the context among all of them: two runtimes may each have a

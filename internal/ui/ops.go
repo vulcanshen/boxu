@@ -44,7 +44,12 @@ func locked(it item) bool {
 func cli(ctx box.Context) []string {
 	switch ctx.Runtime {
 	case box.Podman:
-		return []string{"podman", "--connection", ctx.Name}
+		// By its address, not its name: a context added by hand in boxu is
+		// not a connection podman knows.
+		if ctx.Identity != "" {
+			return []string{"podman", "--url", ctx.Address, "--identity", ctx.Identity}
+		}
+		return []string{"podman", "--url", ctx.Address}
 	case box.Containerd:
 		if ctx.Namespace != "" {
 			return []string{"nerdctl", "--namespace", ctx.Namespace}

@@ -258,7 +258,7 @@ tasks:
     spec: 1
     implementation: |
       [2] 的 item operation [S]hell（Containers；沒在跑的停用；Action.Clear，從 menu 來的把 menu 收掉）：開 terminal popup（tgo Terminal，Interactive、Ends），標題 SHELL: <name>，hint Alt-Esc:exit Alt-v:select PgUp:history
-      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --connection <ctx>、nerdctl [--namespace <ns>]、crictl、container）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
+      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --url <位址> [--identity <key>]、nerdctl [--namespace <ns>]、crictl、container）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
       CLI 不在 PATH 上：不開 popup，Error toast「Cannot open a shell in <name>: docker is not on PATH」
       開的時候 App Log 記「Opened a shell in <name>」
     test:
@@ -414,10 +414,24 @@ tasks:
       [x] Delete 先問：DELETE: <name>，「boxu forgets it. What its engine holds stays.」「Delete context <name>?」；Enter 後從 contexts.yaml 與勾選（state.yaml）拿掉，toast「Deleted context <name>」
       [T]est connection：在背景連一次，位置列寫 Testing <name>…；Success toast「<name> answers: docker 29.8.2」或 Error toast「Cannot connect to <name>: <原因>」
       啟動時讀 contexts.yaml：讀不了 App.MoveAside；沒有名字、沒有位址、runtime 不認得、同名重複的那幾筆先 KeepAside 再拿掉重寫，收成 MisfitNotice；機器上已經有同 runtime 同名的 context 時用機器上的
-      目前只有 runtime 是 docker 的連得上；其他 runtime 的 context 存得進去，連線時說「boxu cannot talk to podman yet」，等 task 31–34
+      目前 runtime 是 docker、podman 的連得上；其他 runtime 的 context 存得進去，連線時說「boxu cannot talk to containerd yet」，等 task 32–34
     test:
       - TestAddContext
       - TestEditAndDeleteContext
       - TestTestConnection
       - TestContextsThatDoNotFit
       - TestContexts
+  - id: 31
+    spec: 1
+    implementation: |
+      Podman 的引擎跟 Docker 的是同一個實作（internal/docker 的 Engine，podman 那一種）：容器、image、network、volume、事件、log、清理都走 Podman 也回答的 Docker 相容 API
+      pod 走 libpod API：GET /v4.0.0/libpod/pods/json 讀進 Snapshot 的 Pods（名稱、狀態、建立時間），並把每個 container 屬於哪個 pod 寫上去；pod 的 start、stop、restart 是 POST /v4.0.0/libpod/pods/<name>/<verb>，刪除是 DELETE …?force=true。Docker 的引擎這幾個回 ErrUnsupported
+      Info 的 Features：Compose、Pods、Networks、Volumes；名稱是 podman 的 network 算內建的、不能刪
+      偵測（啟動與每次重新偵測）：PATH 上有 podman 就跑 podman system connection list --format json（最多 5 秒），一個 connection 一個 context（名稱、URI、Identity），預設的排第一、其他照名稱；一個都沒有時，CONTAINER_HOST 有值就是 default，不然 $XDG_RUNTIME_DIR/podman/podman.sock 在就是 default。排在 Docker 的 context 後面
+      ssh:// 的位址：ssh -o BatchMode=yes -o ConnectTimeout=10 [-i <identity>] [-p <port>] <user>@<host> podman [--url unix://<路徑>] system dial-stdio，它的 stdin/stdout 就是連線；host 是 loopback 或 localhost 時多加 StrictHostKeyChecking=no、UserKnownHostsFile=/dev/null
+      連不上時的解法寫 Podman 的：Start the engine (podman machine start, systemctl --user start podman.socket)；沒權限寫 Use your own connection (rootless), or run boxu with sudo
+      shell 與 compose 的指令：podman --url <位址> [--identity <key>] …
+    test:
+      - TestPodman
+      - TestDetectPodman
+      - TestShellCommand

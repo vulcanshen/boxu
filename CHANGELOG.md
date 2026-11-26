@@ -14,5 +14,6 @@ Each release names the version of terminu design (tdp) it follows.
 - Monitor: the logs of the pinned containers, four to a page; `p` pins a container, or all of a compose project's; move
   among the logs with `h|l` and `j|k`, turn the pages with `PgUp|PgDn` and `gg|G`, zoom one, open it, drag it, move it
   to the start.
+- Podman: its connections are found, pods can be opened, started, stopped and deleted.
 - Contexts: add one by hand with a form, edit it, delete it, test a connection.
 - `boxu version`, `boxu help`, `boxu update` and `boxu iconwidth`.

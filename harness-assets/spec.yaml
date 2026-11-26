@@ -246,7 +246,10 @@ tasks:
     request: Podman 自己算一個 runtime：相容 API 加 libpod API（讀 pod）；偵測 connection 設定與預設 socket
     tdp: [tdp P5]
     remark:
-      - "偵測：`podman system connection list --format json` 與 $XDG_RUNTIME_DIR/podman/podman.sock"
+      - "偵測：`podman system connection list --format json`（預設的那個排第一）；沒有 connection 時用 CONTAINER_HOST，再來是 $XDG_RUNTIME_DIR/podman/podman.sock"
+      - "connection 的位址是 ssh://…/<socket 路徑>、帶一把 key：用 ssh 跑遠端的 `podman --url unix://<路徑> system dial-stdio` 當連線（跟 Docker 的 ssh context 同一個做法）；本機 podman machine（位址是 loopback）的 host key 每開一台都不一樣，不查 host key，跟 podman 自己一樣"
+      - 跑 CLI 的地方（shell、compose）用位址，不用 connection 的名字（`podman --url <位址> --identity <key>`）：在 boxu 手動加的 context 不是 podman 認得的 connection
+      - pod 的 infra container 照樣列在 Containers 與 pod 裡（podman ps 也列）；Podman 自己的 network（podman）不能刪
   - id: 32
     spec: 1
     request: "Apple container runtime（macOS 26 以上）：PATH 上有 container 且 container system status 回報服務在跑；有 network、volume，沒有群組"

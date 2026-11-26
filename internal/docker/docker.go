@@ -24,17 +24,22 @@ import (
 	"github.com/vulcanshen/boxu/internal/box"
 )
 
-// Engine is a Docker engine at an address.
+// Engine is a Docker engine at an address, or a Podman one: Podman answers
+// the same API, and has pods besides (podman.go).
 type Engine struct {
-	address string
-	http    *http.Client
-	stream  *http.Client // no timeout: events and logs stay open
-	base    string
+	podman   bool
+	identity string // Podman: the ssh key of the connection
+	address  string
+	http     *http.Client
+	stream   *http.Client // no timeout: events and logs stay open
+	base     string
 }
 
 // Open makes the engine at address (unix://, tcp://, ssh://). It does not
 // connect: Info does, and says what is wrong when it cannot.
-func Open(address string) (*Engine, error) {
+func Open(address string) (*Engine, error) { return open(address, false, "") }
+
+func open(address string, podman bool, identity string) (*Engine, error) {
 	u, err := url.Parse(address)
 	if err != nil {
 		return nil, &box.Problem{State: box.Unreachable, Why: "the address " + address + " is not one", Fix: "Write it as unix://, tcp:// or ssh://"}
@@ -55,14 +60,14 @@ func Open(address string) (*Engine, error) {
 			return (&net.Dialer{}).DialContext(ctx, "tcp", u.Host)
 		}
 	case "ssh":
-		dial = func(ctx context.Context) (net.Conn, error) { return dialSSH(ctx, u) }
+		dial = func(ctx context.Context) (net.Conn, error) { return dialSSH(ctx, u, podman, identity) }
 	default:
 		return nil, &box.Problem{State: box.Unreachable, Why: "the address " + address + " is not one boxu can reach", Fix: "Write it as unix://, tcp:// or ssh://"}
 	}
 	transport := func() *http.Transport {
 		return &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) }}
 	}
-	return &Engine{address: address, base: base,
+	return &Engine{podman: podman, identity: identity, address: address, base: base,
 		http:   &http.Client{Transport: transport(), Timeout: 15 * time.Second},
 		stream: &http.Client{Transport: transport()}}, nil
 }
@@ -115,11 +120,17 @@ func (e *Engine) problem(err error) error {
 	}
 	switch {
 	case errors.Is(err, fs.ErrPermission) || errors.Is(err, syscall.EACCES):
-		return &box.Problem{State: box.Denied, Why: "no permission to use " + e.address,
-			Fix: "Add yourself to the engine's group (docker), or run boxu with sudo"}
-	case errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED):
-		return &box.Problem{State: box.NotRunning, Why: "nothing answers at " + e.address,
-			Fix: "Start the engine (Docker Desktop, OrbStack, colima start, systemctl start docker)"}
+		fix := "Add yourself to the engine's group (docker), or run boxu with sudo"
+		if e.podman {
+			fix = "Use your own connection (rootless), or run boxu with sudo"
+		}
+		return &box.Problem{State: box.Denied, Why: "no permission to use " + e.address, Fix: fix}
+	case errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) || e.podman && errors.Is(err, io.ErrUnexpectedEOF):
+		fix := "Start the engine (Docker Desktop, OrbStack, colima start, systemctl start docker)"
+		if e.podman {
+			fix = "Start the engine (podman machine start, systemctl --user start podman.socket)"
+		}
+		return &box.Problem{State: box.NotRunning, Why: "nothing answers at " + e.address, Fix: fix}
 	case errors.Is(err, context.DeadlineExceeded):
 		return &box.Problem{State: box.Unreachable, Why: e.address + " did not answer in time", Fix: "Check the address and the network"}
 	}
@@ -138,7 +149,7 @@ func (e *Engine) Info(ctx context.Context) (box.Info, error) {
 	}
 	return box.Info{ID: raw.ID, Name: raw.Name, Version: raw.ServerVersion, OS: raw.OperatingSystem, Arch: raw.Architecture,
 		RootDir: raw.DockerRootDir, CPUs: raw.NCPU, Memory: raw.MemTotal,
-		Features: box.Features{Compose: true, Networks: true, Volumes: true}}, nil
+		Features: box.Features{Compose: true, Pods: e.podman, Networks: true, Volumes: true}}, nil
 }
 
 // Snapshot reads the engine's containers, images, networks and volumes.
@@ -224,7 +235,7 @@ func (e *Engine) Snapshot(ctx context.Context) (box.Snapshot, error) {
 	}
 	for _, n := range networks {
 		out := box.Network{ID: n.ID, Name: n.Name, Driver: n.Driver,
-			Builtin: n.Name == "bridge" || n.Name == "host" || n.Name == "none"}
+			Builtin: n.Name == "bridge" || n.Name == "host" || n.Name == "none" || e.podman && n.Name == "podman"}
 		if len(n.IPAM.Config) > 0 {
 			out.Subnet = n.IPAM.Config[0].Subnet
 		}
@@ -243,6 +254,9 @@ func (e *Engine) Snapshot(ctx context.Context) (box.Snapshot, error) {
 		out := box.Volume{Name: v.Name, Driver: v.Driver, Mountpoint: v.Mountpoint}
 		out.Created, _ = time.Parse(time.RFC3339, v.CreatedAt)
 		snap.Volumes = append(snap.Volumes, out)
+	}
+	if e.podman {
+		return snap, e.pods(ctx, &snap)
 	}
 	return snap, nil
 }
@@ -322,9 +336,6 @@ func (e *Engine) ContainerDo(ctx context.Context, id string, what box.Verb) erro
 func (e *Engine) RemoveContainer(ctx context.Context, id string) error {
 	return e.do(ctx, http.MethodDelete, "/containers/"+url.PathEscape(id)+"?force=true", nil)
 }
-
-func (e *Engine) PodDo(context.Context, string, box.Verb) error { return box.ErrUnsupported }
-func (e *Engine) RemovePod(context.Context, string) error       { return box.ErrUnsupported }
 
 // PullImage pulls name; the engine answers with its progress, a line a
 // step, an error among them when the pull fails.
@@ -504,8 +515,16 @@ func (d *demux) Close() error { return d.body.Close() }
 
 // dialSSH reaches the engine on the far side of ssh, as docker's own ssh
 // contexts do: the far docker's dial-stdio is the connection.
-func dialSSH(ctx context.Context, u *url.URL) (net.Conn, error) {
+func dialSSH(ctx context.Context, u *url.URL, podman bool, identity string) (net.Conn, error) {
 	args := []string{"-o", "BatchMode=yes", "-o", "ConnectTimeout=10"}
+	if identity != "" {
+		args = append(args, "-i", identity)
+	}
+	if ip := net.ParseIP(u.Hostname()); podman && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback()) {
+		// A Podman machine on this computer: its host key is made anew with
+		// each machine, and podman itself does not keep it.
+		args = append(args, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR")
+	}
 	if u.Port() != "" {
 		args = append(args, "-p", u.Port())
 	}
@@ -513,7 +532,15 @@ func dialSSH(ctx context.Context, u *url.URL) (net.Conn, error) {
 	if u.User != nil && u.User.Username() != "" {
 		host = u.User.Username() + "@" + host
 	}
-	args = append(args, "--", host, "docker", "system", "dial-stdio")
+	if podman {
+		args = append(args, "--", host, "podman")
+		if u.Path != "" {
+			args = append(args, "--url", "unix://"+u.Path)
+		}
+		args = append(args, "system", "dial-stdio")
+	} else {
+		args = append(args, "--", host, "docker", "system", "dial-stdio")
+	}
 	cmd := exec.Command("ssh", args...)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {

@@ -39,12 +39,23 @@ type World struct {
 func realWorld() World {
 	home, _ := os.UserHomeDir()
 	return World{
-		Dirs:   store.FindDirs(home, os.Getenv),
-		Detect: func() []box.Context { return docker.Detect(home, os.Getenv) },
+		Dirs: store.FindDirs(home, os.Getenv),
+		Detect: func() []box.Context {
+			var conns []byte
+			if _, err := exec.LookPath("podman"); err == nil {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				conns, _ = exec.CommandContext(ctx, "podman", "system", "connection", "list", "--format", "json").Output()
+			}
+			exists := func(path string) bool { _, err := os.Stat(path); return err == nil }
+			return append(docker.Detect(home, os.Getenv), docker.DetectPodman(conns, os.Getenv, exists)...)
+		},
 		Open: func(c box.Context) (box.Engine, error) {
 			switch c.Runtime {
 			case box.Docker:
 				return docker.Open(c.Address)
+			case box.Podman:
+				return docker.OpenPodman(c.Address, c.Identity)
 			}
 			return nil, &box.Problem{State: box.Unreachable, Why: "boxu cannot talk to " + string(c.Runtime) + " yet"}
 		},

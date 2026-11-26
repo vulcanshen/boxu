@@ -30,6 +30,7 @@ Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著�
   指到同一個引擎時只列一次。
 - **看得出誰在用**：image、network、volume 都寫著有幾個 container 在用，沒人用的那幾列會變暗。
 - **隨時是最新的**：boxu 訂閱每個引擎的事件，清單自己會更新。
+- **手動新增 context**：遠端的引擎或別的 socket，用表單填；存之前可以先測試連線。
 - **context 有狀況會說原因**：沒在跑、權限不足或連不上，並附上解法。
 - **兩個畫面**：`[B]rowse` 用來瀏覽，`[M]onitor` 用來看釘選的 container 的 log。
 - **terminu 家族共通的按鍵**：`Space` 列出這裡能做什麼，`?` 列出這裡能按的每個鍵。
@@ -146,6 +147,7 @@ boxu 自己的鍵：
 | `X` | image、network、volume | 清理：沒有 tag 的 image、沒人用的 network 或 volume 全部刪掉，會先問 |
 | `p` | container、compose project、pod | 釘到 Monitor：這個 container，或那一組正在跑的全部 |
 | `Enter` | 清單 | 在 compose project 或 pod 上，進去看它的 container（`Esc` 出來）；其他項目則是到它的明細 |
+| `A`、`e`、`T` | context | 手動新增 context；編輯自己加的；測試連線 |
 | `Enter` | 明細 | 在 info 與 log 上，打開來捲動、搜尋（`/`）、複製（`v`、`y`）；在 relatives 的一列上，跳到那一項（`Esc` 回來） |
 
 在 Monitor 畫面上：
@@ -171,7 +173,7 @@ boxu 自己的鍵：
 - `config.yaml` 由你自己寫，boxu 只讀不寫。家族共用的設定 key 裡，boxu 會讀 `input_tab_width`（預設 `4`）：log 裡的一個
   tab 畫成幾格。
 - `state.yaml` 記著你勾選的 context，以及你把 panel 之間的線移到哪裡。刪掉它，boxu 就回到預設。
-- 資料目錄放的是你替 boxu 挑的東西：`pins.yaml` 記著釘在 Monitor 上的 container（認 context 與名稱）以及你排的順序。
+- 資料目錄放的是你替 boxu 挑的東西：`contexts.yaml` 是你手動加的 context；`pins.yaml` 記著釘在 Monitor 上的 container（認 context 與名稱）以及你排的順序。
 
 boxu 讀不了的檔絕不會被蓋掉：它會先問你要不要把檔移成 `.bak`。
 

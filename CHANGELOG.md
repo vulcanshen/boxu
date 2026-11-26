@@ -13,4 +13,5 @@ Each release names the version of terminu design (tdp) it follows.
   restart and pull; pull and delete an image; delete a network or a volume nothing uses; prune what nothing uses.
 - Monitor: the logs of the pinned containers, four to a page; `p` pins a container, or all of a compose project's; move
   among the logs with `h|l` and `j|k`, zoom one, open it, drag it, move it to the start.
+- Contexts: add one by hand with a form, edit it, delete it, test a connection.
 - `boxu version`, `boxu help`, `boxu update` and `boxu iconwidth`.

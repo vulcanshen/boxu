@@ -61,8 +61,9 @@ type boxu struct {
 	queued   []tea.Cmd // commands for the running handler to return
 	working  []string  // what boxu is doing in the background now, the newest last
 
-	pins []store.Pin // the containers pinned to the Monitor, in their order
-	grid *grid       // the Monitor's content
+	manual []box.Context // the contexts the user added by hand
+	pins   []store.Pin   // the containers pinned to the Monitor, in their order
+	grid   *grid         // the Monitor's content
 
 	pKinds, pList, pDetail *terminu.Panel
 	pMonitor               *terminu.Panel
@@ -120,7 +121,7 @@ func newBoxu(w World) *boxu {
 		}}
 	b.pList = &terminu.Panel{MinWidth: 30, MinHeight: 5, Details: b.pDetail, OnEsc: b.leave,
 		Actions: append([]terminu.Action{{Key: "Enter", Label: "Open", Desc: "go into it, or to its details", Scope: terminu.ItemScope,
-			Hint: "open", Clear: true, ToDetails: func() bool { return !b.drillable() }, Do: b.open}}, b.listActions()...),
+			Hint: "open", Clear: true, ToDetails: func() bool { return !b.drillable() }, Do: b.open}}, append(b.listActions(), b.contextActions()...)...),
 		// Why the actions of an item the kubelet manages are off (tdp panel.18).
 		Note: func() []string {
 			if it, _, ok := b.currentItem(); ok && locked(it) && it.kind != kindContexts {
@@ -180,6 +181,26 @@ func (b *boxu) readFiles() {
 		b.unreadable = append(b.unreadable, unreadable{path, err})
 	}
 	b.state = state
+
+	// The contexts added by hand: an entry that does not fit is taken out
+	// of the file, the file as it was kept aside.
+	path = b.w.Dirs.ContextsFile()
+	manual, wrong, err := store.ReadContexts(path)
+	if err != nil {
+		b.unreadable = append(b.unreadable, unreadable{path, err})
+	}
+	b.manual = manual
+	if len(wrong) > 0 {
+		copied, err := terminu.KeepAside(path)
+		if err == nil {
+			err = store.WriteContexts(path, manual)
+		}
+		if err != nil {
+			b.notices = append(b.notices, terminu.Notice{Kind: terminu.Error, Text: err.Error()})
+			copied = ""
+		}
+		b.notices = append(b.notices, terminu.MisfitNotice(path, copied, wrong...))
+	}
 
 	// The pins: an entry that does not fit (no name, there twice) is taken
 	// out of the file, the file as it was kept aside.

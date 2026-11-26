@@ -230,7 +230,8 @@ tasks:
     tdp: [tdp form, tdp radio, tdp text, tdp M2, tdp M5, tdp M6, tdp K13, tdp K3, tdp F6, tdp F7, tdp confirm, tdp toast, tdp E3]
     remark:
       - "`[A]dd`（panel operation）、`[e]dit`、`[x] Delete`、`[T]est connection`；自動偵測到的那幾列 edit、delete 停用"
-      - 表單：Name（text）、Runtime（radio：docker／podman／containerd／CRI-O）、Address（text：unix://、ssh://、tcp://）、Namespace（text，只有 containerd 啟用）；按鈕 Test、Save
+      - 表單：Name（text）、Runtime（radio：docker／podman／containerd／cri-o）、Address（text，上下式：unix://、ssh://、tcp://）、Namespace（text，只有 containerd 啟用，其他停用）；按鈕 Test（留在表單上，連一次說誰回答）、Save
+      - 刪掉手動加的 context 時也從勾選裡拿掉；引擎裡的東西不動，confirm 寫明
       - 新增後 cursor 移到新的那一列（tdp K3）；存進 ~/.boxu/contexts.yaml
       - Apple container 沒有 socket，只能自動偵測
   - id: 30

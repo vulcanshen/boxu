@@ -80,7 +80,7 @@ type (
 
 // detect finds the machine's contexts again.
 func (b *boxu) detect() tea.Cmd {
-	return func() tea.Msg { return detectedMsg{b.w.Detect()} }
+	return func() tea.Msg { return detectedMsg{b.found()} }
 }
 
 // onMsg takes the messages of boxu's own.

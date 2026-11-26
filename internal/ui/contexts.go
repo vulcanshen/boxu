@@ -29,7 +29,7 @@ func (b *boxu) status(int) []terminu.Span {
 // pickContexts is [C]ontext: it finds the machine's contexts again and
 // opens the checkbox popup to check which ones boxu shows.
 func (b *boxu) pickContexts() tea.Cmd {
-	b.detected(b.w.Detect())
+	b.detected(b.found())
 	if len(b.contexts) == 0 {
 		return b.a.Toast(terminu.Warning, "No contexts found on this machine")
 	}

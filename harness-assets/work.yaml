@@ -403,3 +403,22 @@ tasks:
     test:
       - TestPinToMonitor
       - TestScreens
+  - id: 29
+    spec: 1
+    implementation: |
+      [2] CONTEXTS 的動作：panel operation [A]dd；item operation [e]dit、[T]est connection、[x] Delete。自動偵測到的那幾列 edit 與 delete 停用（M6），手動加的 SOURCE 寫 manual
+      [A]dd 開表單 NEW CONTEXT（tgo Form）：Name（text input，最多 40 字）、Runtime（radio：docker、podman、containerd、cri-o）、Address（上下式，text input）、Namespace（只有 containerd 時能改，其他停用；空的顯示 default）；按鈕 Test 與主按鈕 Save
+      送出時檢查：Name 不能空、同一個 runtime 不能有同名的 context；Address 要以 unix://、tcp://、ssh:// 開頭；有問題就不送出、focus 到第一個有問題的欄位（lib）
+      Test（FormButton.Run，需要 Address 合格）：用填的值連一次，成功 Success toast「<name> answers: docker 27.1.0」，失敗開 error popup 寫原因與解法；表單留著
+      Save：寫 ~/.boxu/contexts.yaml（寫不進去 error popup、表單留著），關表單，清單重新偵測，cursor 移到那一列，Success toast「Added context <name>」
+      [e]dit 開同一張表單 EDIT: <name>，帶著原本的值；存了之後 toast「Saved context <name>」；改了名字或 runtime 就從勾選裡拿掉舊的，沒改就用新的位址重新連線
+      [x] Delete 先問：DELETE: <name>，「boxu forgets it. What its engine holds stays.」「Delete context <name>?」；Enter 後從 contexts.yaml 與勾選（state.yaml）拿掉，toast「Deleted context <name>」
+      [T]est connection：在背景連一次，位置列寫 Testing <name>…；Success toast「<name> answers: docker 29.8.2」或 Error toast「Cannot connect to <name>: <原因>」
+      啟動時讀 contexts.yaml：讀不了 App.MoveAside；沒有名字、沒有位址、runtime 不認得、同名重複的那幾筆先 KeepAside 再拿掉重寫，收成 MisfitNotice；機器上已經有同 runtime 同名的 context 時用機器上的
+      目前只有 runtime 是 docker 的連得上；其他 runtime 的 context 存得進去，連線時說「boxu cannot talk to podman yet」，等 task 31–34
+    test:
+      - TestAddContext
+      - TestEditAndDeleteContext
+      - TestTestConnection
+      - TestContextsThatDoNotFit
+      - TestContexts

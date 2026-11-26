@@ -33,6 +33,7 @@ built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come 
   row is from, and an engine two contexts point at is listed once.
 - **What is in use**: images, networks and volumes say how many containers use them; the ones nobody uses are dimmed.
 - **Always current**: boxu listens to each engine's events, so the lists follow by themselves.
+- **Add a context by hand**: a remote engine or another socket, with a form; test the connection before saving.
 - **A context in trouble says why**: not running, no permission or unreachable, with what to do about it.
 - **Two screens**: `[B]rowse` to look around, `[M]onitor` for the logs of the containers you pin.
 - **The terminu family's keys**: `Space` shows what you can do here, `?` every key that works here.
@@ -152,6 +153,7 @@ boxu's own:
 | `X` | images, networks, volumes | Prune: delete every image with no tag, every network or volume nothing uses, after asking |
 | `p` | containers, compose projects, pods | Pin to the Monitor: the container, or every running container of the group |
 | `Enter` | the list | On a compose project or a pod, go into its containers (`Esc` comes back out); on anything else, go to its details |
+| `A`, `e`, `T` | contexts | Add a context by hand; edit one you added; test the connection |
 | `Enter` | the details | On the info and the log, open them to scroll, search (`/`) and copy (`v`, `y`); on a relative, go to it (`Esc` goes back) |
 
 On the Monitor screen:
@@ -178,7 +180,7 @@ On the Monitor screen:
   (default `4`): how many cells a tab in a log is drawn as.
 - `state.yaml` keeps the contexts you checked and where you moved the lines between panels. Delete it and boxu is
   back to its defaults.
-- The data directory holds what you chose for boxu: `pins.yaml`, the containers pinned to the Monitor, by context and
+- The data directory holds what you chose for boxu: `contexts.yaml`, the contexts you added by hand, and `pins.yaml`, the containers pinned to the Monitor, by context and
   name, in your order.
 
 A file boxu cannot read is never overwritten: boxu asks to move it aside to `.bak` first.

@@ -3,7 +3,6 @@ package ui
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -118,7 +117,6 @@ func (g *grid) sync() {
 	if len(cells) == 0 {
 		g.zoom = false
 	}
-	g.frame()
 }
 
 func (cl *cell) end() {
@@ -172,15 +170,6 @@ func (g *grid) gotLog(msg monLogMsg) tea.Cmd {
 		return waitMonLog(msg.pin, msg.gen, msg.ch)
 	}
 	return nil
-}
-
-// frame writes which page it is on the panel's frame, while there is more
-// than one.
-func (g *grid) frame() {
-	g.b.pMonitor.FrameStatus = terminu.FrameStatus{}
-	if n := g.pages(); n > 1 {
-		g.b.pMonitor.FrameStatus = terminu.FrameStatus{Text: fmt.Sprintf("page %d of %d", g.focus/perPage+1, n), Corner: terminu.TopRight}
-	}
 }
 
 // title is the name on a cell's frame: the container's, after its
@@ -287,11 +276,29 @@ func (g *grid) Key(key string, _ tea.KeyMsg) (bool, tea.Cmd) {
 		g.step(0, 1)
 	case "k", "↑":
 		g.step(0, -1)
+	case "d", "PgDn":
+		g.turn(g.focus/perPage + 1)
+	case "u", "PgUp":
+		g.turn(g.focus/perPage - 1)
+	case "gg":
+		g.turn(0)
+	case "G":
+		g.turn(g.pages() - 1)
 	default:
 		return false, nil
 	}
-	g.frame()
 	return true, nil
+}
+
+// turn goes to a page, the first cell of it: the pages are what the panel
+// scrolls by (the user's decision of 2026-11-26). Past the first or the last
+// page it stays there.
+// TODO(tgo): 1-9 go to that page and the hint says so (1–3:page), once the one
+// panel of a screen may take the digits (Panel.Digits).
+func (g *grid) turn(page int) {
+	if page = max(min(page, g.pages()-1), 0); page != g.focus/perPage {
+		g.focus = page * perPage
+	}
 }
 
 // step moves the focus a cell: across (dx) or down (dy).
@@ -330,8 +337,15 @@ func (g *grid) next(i, dx, dy int) int {
 	return i
 }
 
-func (g *grid) HasItem() bool  { return len(g.cells) > 0 }
-func (g *grid) Scroll() string { return "" }
+func (g *grid) HasItem() bool { return len(g.cells) > 0 }
+
+// Scroll is the page of the pages while there is more than one: "2 of 3".
+func (g *grid) Scroll() string {
+	if g.pages() < 2 {
+		return ""
+	}
+	return fmt.Sprintf("%d of %d", g.focus/perPage+1, g.pages())
+}
 
 func (g *grid) MoveKeys() []terminu.KeyRow {
 	if len(g.cells) < 2 {
@@ -340,6 +354,8 @@ func (g *grid) MoveKeys() []terminu.KeyRow {
 	return []terminu.KeyRow{
 		{Key: "h|l", Desc: "the log on the left, on the right; past the edge, the page before, after"},
 		{Key: "j|k", Desc: "the log below, above"},
+		{Key: "u|d", Desc: "the page before, after", Disabled: g.pages() < 2},
+		{Key: "gg|G", Desc: "the first page, the last", Disabled: g.pages() < 2},
 	}
 }
 
@@ -454,7 +470,6 @@ func (b *boxu) monitorActions() []terminu.Action {
 				at := g.focus // the focus stays in its place, for the next one to send
 				g.sync()
 				g.focus = min(at, len(g.cells)-1)
-				g.frame()
 				return b.flush(b.a.Toast(terminu.Success, "Moved "+name+" to the start"))
 			}},
 		{Key: "p", Label: "Unpin", Desc: "take this log off the Monitor", Scope: terminu.ItemScope, Do: func() tea.Cmd {
@@ -478,34 +493,7 @@ func (b *boxu) monitorActions() []terminu.Action {
 		}},
 		{Key: "D", Label: "Drag", Desc: "move this log among the others", Scope: terminu.ItemScope,
 			Disabled: func() bool { return len(g.cells) < 2 }, Do: b.dragMode},
-		{Key: "P", Label: "Page", Desc: "go to a page by its number", Scope: terminu.PanelScope,
-			Hidden: func() bool { return len(g.cells) == 0 }, Disabled: func() bool { return g.pages() < 2 }, Do: b.pageMode},
 	}
-}
-
-// pageMode is [P]age: a digit goes to that page, Esc leaves. idea.md has
-// it as a mode of the panel (the user's decision of 2026-11-26); terminu-go
-// v1.3.8 keeps the digits from a mode's keys (in a mode they still jump to
-// panels), so until it lets a mode take them this is a menu, where digits
-// are free (tdp K1): it stays open as pages are turned and Esc closes it.
-// TODO(tgo): a mode whose keys are digits.
-func (b *boxu) pageMode() tea.Cmd {
-	g := b.grid
-	n := min(g.pages(), 9)
-	rows := make([]terminu.Action, n)
-	for i := range rows {
-		page := i + 1
-		first := g.cells[i*perPage]
-		rows[i] = terminu.Action{Key: strconv.Itoa(page), Label: "Page " + strconv.Itoa(page), Desc: "from " + g.title(first), Stay: true,
-			Do: func() tea.Cmd {
-				if page <= g.pages() {
-					g.focus = (page - 1) * perPage
-					g.frame()
-				}
-				return nil
-			}}
-	}
-	return b.a.Menu("Page", terminu.MenuSection{Actions: rows})
 }
 
 // dragMode is the Drag mode over the grid (the user's decision of
@@ -529,7 +517,6 @@ func (b *boxu) dragMode() tea.Cmd {
 				g.reorder(g.focus, to)
 				g.sync()
 				g.focus = to
-				g.frame()
 			}
 			return b.flush(nil)
 		}
@@ -558,7 +545,6 @@ func (b *boxu) dragMode() tea.Cmd {
 					g.focus = i
 				}
 			}
-			g.frame()
 			return b.flush(nil)
 		}})
 	return nil

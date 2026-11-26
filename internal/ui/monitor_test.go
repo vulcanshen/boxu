@@ -153,61 +153,73 @@ func TestMonitorGrid(t *testing.T) {
 }
 
 // h|j|k|l move among the cells; past the right edge l turns the page, past
-// the left edge h turns it back; the digits do nothing here.
+// the left edge h turns it back.
 func TestMonitorPages(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {
 		d := monitor(t, fleet(t, 6, 6), 100, 36)
 		waitFor(t, d, "hello from svc-4")
-		if !strings.Contains(d.Screen()[2], "[1] PINS") || !strings.Contains(d.Screen()[2], "page 1 of 2") || d.Has(" svc-5 ") {
+		if !strings.Contains(d.Screen()[2], "[1] PINS") || !d.Has(" 1 of 2 ") || d.Has(" svc-5 ") {
 			t.Fatal("the first page is not the first four, or does not say which page it is")
-		}
-		d.Press("2", "5")
-		if !strings.Contains(d.Screen()[2], "page 1 of 2") {
-			t.Error("a digit turned the page outside the Page mode")
 		}
 		d.Press("l", "l") // svc-2, then past the edge
 		waitFor(t, d, "hello from svc-5")
-		if !strings.Contains(d.Screen()[2], "page 2 of 2") || d.Has(" svc-1 ") || !d.Has(" svc-6 ") {
+		if !d.Has(" 2 of 2 ") || d.Has(" svc-1 ") || !d.Has(" svc-6 ") {
 			t.Fatal("l past the right edge did not turn to the second page")
 		}
 		d.Press("h") // svc-5 is at the left edge
-		if !strings.Contains(d.Screen()[2], "page 1 of 2") || !d.Has(" svc-4 ") {
+		if !d.Has(" 1 of 2 ") || !d.Has(" svc-4 ") {
 			t.Error("h past the left edge did not turn the page back")
 		}
 		d.Press("k", "h", "h") // from svc-4 up to svc-2, left to svc-1, then round to the last page
-		if !strings.Contains(d.Screen()[2], "page 2 of 2") {
+		if !d.Has(" 2 of 2 ") {
 			t.Error("h past the first page did not go round to the last")
 		}
 	})
 }
 
-// P is the Page mode: a digit goes to that page, Esc leaves it.
-func TestPageMode(t *testing.T) {
+// PgUp|PgDn and gg|G turn the pages, as a panel scrolls; the frame says
+// which page of how many it is, and nothing while there is one page.
+func TestMonitorScrollsByPage(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {
 		d := monitor(t, fleet(t, 10, 10), 100, 36)
 		waitFor(t, d, "hello from svc-4")
 		d.Press("Space")
-		if !d.Has("[P]age") {
-			t.Fatal("the Space menu leaves out the Page mode")
+		if d.Has("[P]age") {
+			t.Fatal("the Space menu has a row for the pages")
 		}
-		d.Press("P")
-		if !d.Has("PAGE") || !d.Has("[1] Page 1") || !d.Has("[3] Page 3") || !d.Has("from svc-9") {
-			t.Fatal("P did not open the pages")
+		d.Press("Esc", "l", "PgDn") // from svc-2
+		waitFor(t, d, "hello from svc-5")
+		if !d.Has(" 2 of 3 ") || d.Has(" svc-4 ") {
+			t.Fatal("PgDn did not turn to the second page")
 		}
-		d.Press("3")
+		d.Press("d", "d") // the last page, and it stays there
 		waitFor(t, d, "hello from svc-9")
-		if !d.Has(" svc-10 ") || !strings.Contains(d.Screen()[2], "page 3 of 3") || !d.Has("[1] Page 1") {
-			t.Error("3 did not go to the third page, the pages staying open")
+		if !d.Has(" 3 of 3 ") || !d.Has(" svc-10 ") {
+			t.Fatal("d did not turn to the last page and stay")
 		}
-		d.Press("1")
-		if !strings.Contains(d.Screen()[2], "page 1 of 3") {
-			t.Error("1 did not go to the first page")
+		d.Press("PgUp")
+		if !d.Has(" 2 of 3 ") {
+			t.Error("PgUp did not turn the page back")
 		}
-		d.Press("Esc", "2")
-		if d.Has("[1] Page 1") || !strings.Contains(d.Screen()[2], "page 1 of 3") {
-			t.Error("Esc did not close the pages, or a digit turned the page after it")
+		d.Press("g", "g")
+		if !d.Has(" 1 of 3 ") || !d.Has(" svc-1 ") {
+			t.Error("gg did not go to the first page")
+		}
+		d.Press("u", "G")
+		if !d.Has(" 3 of 3 ") {
+			t.Error("G did not go to the last page")
+		}
+		d.Press("?")
+		if !d.Has("the page before, after") || !d.Has("the first page, the last") {
+			t.Error("? leaves out the keys that turn the pages")
 		}
 	})
+	one := monitor(t, fleet(t, 3, 3), 100, 36)
+	waitFor(t, one, "hello from svc-3")
+	one.Press("PgDn", "G")
+	if one.Has(" 1 of 1 ") || !one.Has(" svc-1 ") {
+		t.Error("one page says which page it is, or a page key left it")
+	}
 }
 
 // A pinned container that ends leaves its cell, the next ones moving up;
@@ -314,11 +326,11 @@ func TestDragMode(t *testing.T) {
 			t.Fatalf("the drop left the pins %q", got)
 		}
 		d.Press("D", "l") // svc-1 across to the second page
-		if !strings.Contains(d.Screen()[2], "page 2 of 2") || !d.Has(" svc-1 ") {
+		if !d.Has(" 2 of 2 ") || !d.Has(" svc-1 ") {
 			t.Fatal("l past the page did not take the held log to the next one")
 		}
 		d.Press("Esc")
-		if got := pinOrder(t, f); got != "svc-2 svc-3 svc-4 svc-1 svc-5 svc-6" || !strings.Contains(d.Screen()[2], "page 1 of 2") || strings.Contains(d.Screen()[2], "Drag") {
+		if got := pinOrder(t, f); got != "svc-2 svc-3 svc-4 svc-1 svc-5 svc-6" || !d.Has(" 1 of 2 ") || strings.Contains(d.Screen()[2], "Drag") {
 			t.Errorf("Esc did not put the held log back: the pins are %q", got)
 		}
 	})

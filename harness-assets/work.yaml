@@ -334,9 +334,7 @@ tasks:
       一頁最多 4 格：1 格佔滿、2 格左右各半、3 格上排 2 下排 1、4 格 2×2；畫的是 focus 那一格所在的那一頁
       每格自己畫框：上框寫 container 名稱（勾了不只一個 context 時是 <context>/<名稱>），不寫 [N]；有 focus 的那一格粗線 Blue、名稱加粗，其他細線 Surface2；框裡是那個 container 的 log 最後幾列（terminu.Reading 畫，太長截掉），先最後 200 行、之後跟著，最多留 2000 行
       h|l、j|k（與方向鍵）由 grid 的 Key 收：在同一頁裡往那個方向的格子移；在最右欄按 l 到下一頁第一格，在最左欄按 h 到上一頁最後一格，過了頭尾繞回；j|k 不繞
-      數字鍵：畫面只有一個 panel，1 就是已經 focus 的 panel、其他號碼沒有 panel，都不作用
-      有兩頁以上時，[1] PINS 框的右上角寫 page <N> of <M>（Panel.FrameStatus）
-      hint：Enter:view z:zoom；key reference 的移動鍵列 h|l、j|k
+      hint：Enter:view z:zoom；key reference 的移動鍵列 h|l、j|k（換頁的鍵見 task 37）
     test:
       - TestMonitorGrid
       - TestMonitorPages
@@ -356,14 +354,15 @@ tasks:
       - TestPinsThatDoNotFit
       - TestPins
   - id: 37
-    spec: 1
+    spec: 2
     implementation: |
-      Monitor 的 panel operation [P]age（熱鍵 P；沒有格子時不出現，只有一頁時停用）：開 menu（標題 PAGE），一列一頁「[N] Page N」、說明寫那一頁第一格的名稱（from <name>），最多 9 頁；按數字或 Enter 換到那一頁第一格，menu 留著（Action.Stay），Esc 關掉
-      平常（menu 沒開）數字鍵不換頁
-      頁碼：有兩頁以上時寫在 [1] PINS 框的右上角，page <N> of <M>
-      暫時的做法：idea.md 要的是 panel 的模式與分隔線右邊的頁碼，terminu-go v1.3.8 做不出來（spec 的 remark）
+      翻頁由 grid 的 Key 收：d 與 PgDn 到下一頁第一格，u 與 PgUp 到上一頁第一格，到了最後一頁、第一頁就停在那裡；gg 到第一頁，G 到最後一頁
+      有兩頁以上時，[1] PINS 框的右下角寫 <N> of <M>（Body.Scroll，例 2 of 3）；只有一頁時不寫
+      key reference 的移動鍵多兩列：u|d「the page before, after」、gg|G「the first page, the last」，只有一頁時停用
+      沒有 Paging mode，Space menu 沒有 [P]age 列，框上不畫頁碼的 [N]
+      還沒做：1–9 跳到那一頁與 hint 的 1–3:page，等 terminu-go 的 API（spec 的 remark）；現在數字鍵在 Monitor 不作用
     test:
-      - TestPageMode
+      - TestMonitorScrollsByPage
       - TestMonitorPages
   - id: 38
     spec: 1

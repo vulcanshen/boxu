@@ -1,4 +1,4 @@
-id: 1
+id: 2
 from: 0
 to: v1.3.6
 tasks:
@@ -267,7 +267,7 @@ tasks:
       - 待實測：CRI-O 有沒有事件串流可以接；沒有就定時重讀
   - id: 35
     spec: 1
-    request: "Monitor：整個畫面是 grid，只顯示 pin 住、正在跑的 container 的 log；一頁最多 4 格（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2），多的分頁；container 結束那一格消失、後面的往前補；每一格跟著最新的 log；格子框上只寫 container 名稱、不寫 [N]，平常 1–9 不作用，hjkl 移焦點、在邊上翻頁"
+    request: "Monitor：整個畫面是 grid，只顯示 pin 住、正在跑的 container 的 log；一頁最多 4 格（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2），多的分頁；container 結束那一格消失、後面的往前補；每一格跟著最新的 log；格子框上只寫 container 名稱、不寫 [N]，hjkl 移焦點、在邊上翻頁（換頁見 task 37）"
     tdp: []
     remark:
       - note: |
@@ -291,19 +291,15 @@ tasks:
       - "Browse 的 `[p]in to monitor`（container；已經 pin 的停用）、`[p]in all to monitor`（compose project、pod：把它正在跑的 container 都 pin）"
       - pin 指到 app 外面的東西：context 不在或 container 不在時留著（同名的再跑起來要回到原位），不警告
   - id: 37
-    spec: 1
-    request: "Monitor 的 Pager mode：按 P 進入，1–9 跳到第 N 頁，Esc 離開；頁碼用 panel tab 的畫法、只有數字、至少兩個字元，畫在 chip 列下面那條分隔線的右邊"
-    tdp: []
+    spec: 2
+    request: "Monitor 換頁：沒有 Paging mode；PgUp|PgDn、gg|G 翻頁（panel 平常的捲動），框的右下角寫第幾頁（2 of 3）；在 [1] PINS 上 1–9 直接跳到那一頁（一頁時不作用，超過九頁到前九頁），hint 寫 1–3:page（範圍跟著頁數，一頁時沒有，超過九頁 1–9:page，排在 Enter 後面），? 也列；不要 menu 的 [P]age 列，不在框上畫 [1] [2] [3]"
+    tdp: [tdp K12, tdp panel.1, tdp K6]
     remark:
+      - "user 2026-11-26 定的（terminu session 轉達），取代 spec 1 的 Pager mode 與分隔線右邊的頁碼：頁是這個 panel 捲動的單位，PgUp|PgDn（u|d）一次一頁、到頭尾就停，gg|G 到第一頁、最後一頁，位置寫成捲動位置（tdp panel.1 的右下角）。review 時這一題是定好的"
       - note: |
-          跟 tdp 對不上：app 自己的模式只給元件做不到的事（tdp K11）；chip 列下面的分隔線只有進度條（tdp screen.3），沒有放頁碼的位置。
-          交給 terminu session 問過 user：照 idea.md 做（user 的原話叫它 Page mode），tdp 不改、不開缺口
-        issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
-      - note: |
-          terminu-go v1.3.8 做不出兩處：(1) 模式裡的數字鍵 lib 先拿去跳 panel，模式的鍵收不到；(2) chip 列下面的分隔線是 lib 畫的，
-          app 放不了頁碼。暫時的做法：[P]age 開一個 menu（popup 裡數字是自由的，tdp K1），一列一頁、熱鍵是頁碼，選了不關、Esc 才關；
-          頁碼寫在 [1] PINS 框的右上角（tdp panel.1 的 app 自己的狀態），例 page 2 of 3。程式裡標 TODO(tgo)
-        issue: terminu session（2026-11-26，tgo：模式收數字鍵、分隔線右邊的位置）
+          panel 上的數字鍵是 tdp K1 的（跳 panel）。user 接受讓「畫面上唯一拿得到 focus 的 panel」收數字鍵（2–9 沒有 panel 可跳，1 就是自己），
+          terminu-go 要開 API，等它的 beta。在那之前：1–9 不作用，hint 沒有 1–3:page，翻頁用 PgUp|PgDn、gg|G 與 h|l 過邊。程式裡標 TODO(tgo)
+        issue: terminu session（2026-11-26，tgo：唯一的 panel 收數字鍵與它的 hint）
   - id: 38
     spec: 1
     request: "Monitor 的格子上按 Enter 才能捲動：j|k、u|d、gg|G，/ 搜尋、n|N，v 選取、y 複製，Esc 一次退一層；期間新的 log 照樣在收，離開後回到跟著最新的"

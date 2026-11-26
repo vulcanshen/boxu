@@ -41,3 +41,131 @@ tasks:
     test:
       - TestSplash
       - TestIconIsDocsIcon
+  - id: 4
+    spec: 1
+    implementation: |
+      位置（internal/store 的 FindDirs）：設定 $XDG_CONFIG_HOME/boxu（沒設是 ~/.config/boxu），BOXU__CONFIG 覆寫；狀態在設定目錄裡，BOXU__STATE 覆寫；資料 ~/.boxu，BOXU__DATA 覆寫
+      config.yaml：只讀 input_tab_width（1–16，預設 4），交給 App.InputTabWidth；boxu 自己不寫這個檔
+      state.yaml：contexts（勾選的 context 的 key，照使用者的順序）、lines（terminu.Lines）；使用者改了勾選或移了線才寫
+      資料目錄的 contexts.yaml（手動加的 context）與 pins.yaml（Monitor 的 pin）跟著 task 29、36 才有
+      啟動時讀不了（YAML 壞了、型別不對、沒有權限）：App.MoveAside(path, err, …)，Enter 移成 .bak 後像第一次啟動一樣重新讀，Esc 離開
+      config.yaml 的 input_tab_width 不合規則：先 terminu.KeepAside 備份，再用 yaml.Node 把那個值改成 4 重寫（其他 key 與註解留著），收成 terminu.MisfitNotice；備份做不出來就不重寫，收成 Error 的 Notice 加上只帶 WARN 的 MisfitNotice
+      config.yaml 裡 boxu 不讀的 key：留著，每次啟動 App.Log(Info, "Not read: <key> in <path>; delete it if you don't need it")
+      state.yaml 勾選的 context 不在這台機器上（指到 app 外面的東西）：少了它繼續，Warning 的 Notice「Context <name> in state.yaml is gone: unchecked」，檔案不動，下次寫 state.yaml 時拿掉
+      這幾件在 Start 一起交給 App.Notify
+    test:
+      - TestFindDirs
+      - TestConfig
+      - TestState
+      - TestStateCannotBeRead
+      - TestStateCannotBeReadQuit
+      - TestConfigValueDoesNotFit
+      - TestConfigTabWidth
+      - TestCheckedContextGone
+  - id: 5
+    spec: 1
+    implementation: |
+      偵測（internal/docker 的 Detect）：default（DOCKER_HOST，沒設是 unix:///var/run/docker.sock）加上 $DOCKER_CONFIG（沒設是 ~/.docker）/contexts/meta/*/meta.json 的每一個；docker 目前用的那個（DOCKER_CONTEXT，或 config.json 的 currentContext）排第一，其他照名稱
+      什麼時候偵測：啟動時（Start 的 command）、按 [C] 時、[1] 的 cursor 移到 Contexts 時；第一次的結果記一筆 App Log「Found 2 contexts: orbstack, default」，之後數量或內容變了記「Found N contexts now」
+      連線（internal/docker 的 Engine）：直接講 Docker Engine API，unix:// 與 tcp:// 用 HTTP，ssh:// 用 `ssh <host> docker system dial-stdio` 當連線；/info 問引擎是誰，10 秒沒回就算連不上
+      狀態：connecting、connected、not running（socket 不在或拒絕連線，附怎麼啟動）、no permission（附加群組或 sudo）、unreachable（其他）
+      連上：App Log「Connected to orbstack (docker 29.8.2)」
+      連不上：Error toast「Cannot connect to <name>: <原因>」（toast 自己進 App Log），每 5 秒（App.Tick）再試；同一個失敗不再跳、不再記，換了一個失敗再跳一次；又連上時 App Log 記「<name> is connected again」、不跳 toast
+      勾選的 context 一個都沒連上時，[2] 中間照 panel.15 寫兩句：Red 的「<name>: <原因>」與怎麼解；還在連時 [2] 的 loading icon 轉、中間寫「loading containers…」
+    test:
+      - TestDetect
+      - TestDetectEnvironment
+      - TestInfoAndSnapshot
+      - TestProblems
+      - TestCannotConnect
+  - id: 6
+    spec: 1
+    implementation: |
+      global operation [C]ontext（說明 check which contexts to show），熱鍵 C：先重新偵測，再開 checkbox popup（tgo Checks，標題 CONTEXTS，有 lib 的 Select all 與搜尋），一列一個 context，寫名稱與 runtime
+      Enter：先寫 state.yaml（Checks.Commit；寫不進去 popup 留著、lib 開 error popup），再連上新勾的、關掉取消勾的，Success toast「Checked 2 contexts: orbstack, prod」；還勾著的照原本的順序，新勾的接在後面
+      Esc：什麼都不變
+      機器上一個 context 都沒有時不開 popup，Warning toast「No contexts found on this machine」
+      statusbar（App.Status，chip 列右邊）：「[C]ontext: <第一個勾選的> +N」，字 Overlay0、值 Lavender；一個都沒勾是 none，還在偵測是 …
+      第一次啟動（state.yaml 沒有 contexts）：勾本機的（unix://），不寫檔
+      一個都沒勾時 [2] 的空狀態：「No context is checked」／「Press [C] to check the contexts to show」
+    test:
+      - TestFirstStartChecksLocal
+      - TestPickContexts
+      - TestPickContextsCancelled
+      - TestNoContextChecked
+      - TestScreens
+  - id: 7
+    spec: 1
+    implementation: |
+      [1] KINDS 七列固定，每列一個 icon 加名稱；COUNT 是那個種類現在有幾筆（勾選的 context 合起來），數字靠右；還沒有 context 連上時留白
+      勾選的 context 的 runtime 都沒有的種類（box.Runtime.Features）：名稱 Overlay0、COUNT 留白，cursor 照樣停得上去；[2] 的空狀態寫原因與「Press [C] to check other contexts」，例：Pods 寫「None of the checked contexts has pods: only Podman and CRI-O do」
+      有那個種類、只是沒有東西：[2] 是一般的空清單（No containers、No images……）
+      Enter：focus 到 [2]
+    test:
+      - TestKinds
+      - TestEnterOnKindGoesToList
+      - TestListFollowsKind
+  - id: 8
+    spec: 1
+    implementation: |
+      [2] CONTAINERS：一般清單，NAME（可截短、從中間截）、STATUS、IMAGE（可截短）、PORTS（可截短，最少 9 格）、OWNER；放不下時照 OWNER、IMAGE、PORTS 的順序收掉，NAME、STATUS 不收
+      照 NAME 排，同名照 context
+      STATUS：引擎的 state（running、created、paused……），結束的寫「exited <exit code>」；running Green、exit code 不是 0 與 dead Red、restarting 與 paused Peach、其他 Overlay0
+      PORTS：對外的寫「8080→80」，沒對外的寫「5432」，不是 tcp 的加「/udp」；OWNER 是 compose project 或 pod
+      / 開 panel filter（List.Filterable），每個種類的清單都有
+      資料來自 Docker Engine API 的 /containers/json?all=true
+    test:
+      - TestContainersList
+      - TestContainersNarrow
+      - TestFilter
+      - TestInfoAndSnapshot
+  - id: 9
+    spec: 1
+    implementation: |
+      [2] IMAGES：NAME:TAG（可截短）、IN USE、SIZE、CREATED、ID；一個 tag 一列，沒有 tag 的寫 <none>；收掉的順序 ID、CREATED、SIZE。SIZE 寫成「430.0 MB」、照位元組排；CREATED 寫成多久以前（4d、1y）、照時間排；ID 是前 12 碼
+      [2] NETWORKS：NAME、IN USE、DRIVER、SUBNET；收掉的順序 SUBNET、DRIVER
+      [2] VOLUMES：NAME（從中間截）、IN USE、DRIVER、MOUNTPOINT（從前面截）；收掉的順序 MOUNTPOINT、DRIVER
+      IN USE 是同一個 context 裡用到它的 container 數（image 照 image ID、network 與 volume 照名稱），數字靠右；0 的那一列整列 Overlay0
+      都照 NAME 排
+    test:
+      - TestInUse
+      - TestInfoAndSnapshot
+  - id: 17
+    spec: 1
+    implementation: |
+      鍵、選單裡的列、動不了時的 toast 都是 lib 的（tdp screen.9）
+      Panel.MinWidth／MinHeight：[1] 12×5、[2] 30×5、[3] 30×5
+      啟動時（Run 之前）把 state.yaml 的 lines 讀進 App.Lines；App.OnLines 收到就寫回 state.yaml，寫不進去 Error toast「state.yaml could not be written: <原因>」
+    test:
+      - TestLinesKept
+  - id: 18
+    spec: 1
+    implementation: |
+      最低尺寸用 lib 的預設 60×32；Browse 的 NarrowBelow 是 60，60 欄時三個 panel 照樣並排：[1] 23 欄、[2] 37 欄、[3] 全寬
+      [2] 在 37 欄時照各清單的收欄順序收，NAME 與 STATUS（或 IN USE）留著
+      比最低尺寸小時的三列、窄寬時只畫 focus 的 panel 都是 lib 的
+    test:
+      - TestContainersNarrow
+      - TestBrowseLayout
+      - TestFirstLaunch
+  - id: 19
+    spec: 1
+    implementation: |
+      勾選的 context（扣掉下面說的同一個引擎）有兩個以上時，Contexts 以外每個清單在 NAME 後面多一欄 CONTEXT：runtime 的 icon 加 context 名稱，不會被收掉
+      同一個引擎：照勾選的順序，/info 回報的 ID 跟前面某個已連上的一樣的那個 context 不列它的東西，也不算進「兩個以上」與 statusbar 的 +N；Contexts 清單上它的 STATUS 寫「same engine as <前面那個>」
+      連不上的 context：Error toast 與重試見 task 5；還有別的 context 連得上時，[2] 框的右上角（Panel.FrameStatus，Red）寫「<N> of <M> contexts unreachable」，都連上了就拿掉；一個都連不上時改在 [2] 中間寫錯誤的兩句
+    test:
+      - TestPickContexts
+      - TestSameEngineListedOnce
+      - TestOneContextUnreachable
+      - TestCannotConnect
+  - id: 20
+    spec: 1
+    implementation: |
+      每個連上的 context 各自訂閱引擎的事件（Docker 的 /events）；有事件就重讀那個 context 的全部清單，讀的途中又有事件就讀完再讀一次；container 自己做的事（exec、health check）不算
+      事件串流斷了：當成連不上（task 5 的 toast 與重試）
+      沒有事件串流的引擎：每 3 秒（App.Tick）重讀一次
+      重讀後每個清單的 cursor 留在同一項（List.SetRows 照 ID），focus 與畫面不動；這種更新不記 App Log
+    test:
+      - TestListsFollowTheEngine
+      - TestEvents

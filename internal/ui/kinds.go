@@ -51,7 +51,7 @@ var kindDefs = [kindCount]kindDef{
 			{Title: "Name", Shrink: true, Middle: true},
 			{Title: "Status"},
 			{Title: "Image", Shrink: true, Drop: 2},
-			{Title: "Ports", Drop: 3},
+			{Title: "Ports", Shrink: true, MinWidth: 9, Drop: 3},
 			{Title: "Owner", Drop: 1},
 		}},
 	kindImages: {name: "Images", glyph: "\U000F03D7", article: "an image", empty: "No images",

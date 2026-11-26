@@ -8,14 +8,20 @@
 **每一種 container runtime，都在同一個終端機畫面裡。**
 
 boxu 把你的 container 引擎裡有什麼，一種一種列出來：compose project、pod、container、image、network、volume；cursor
-停在哪一項，清單下面就是它的明細。boxu 還在開發中：畫面已經就位，引擎一個一個接上，先接 Docker。
+勾選的每個 context 都列在同一份清單裡。Docker 的 context 它會自己找到（Docker Desktop、OrbStack、Colima、Rancher
+Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。boxu 還在開發中：Docker 已經接上，接下來是 Podman、Apple
+`container`、containerd、CRI-O，以及清單下面的明細和各種操作。
 
 ![boxu：左邊是種類，旁邊是 cursor 那個種類的清單，下面是明細](docs/demo.gif)
 
 ## 特色
 
 - **種類的清單固定不變**：Compose、Pods、Containers、Images、Networks、Volumes、Contexts。cursor 一移動，旁邊的清單就跟著換。
-- **明細就在清單下面**：cursor 那一項的內容，分成幾個分頁。
+- **一次看好幾個 context**：按 `C` 勾選要看哪些；勾了不只一個時，每份清單都會標出那一列來自哪個 context，兩個 context
+  指到同一個引擎時只列一次。
+- **看得出誰在用**：image、network、volume 都寫著有幾個 container 在用，沒人用的那幾列會變暗。
+- **隨時是最新的**：boxu 訂閱每個引擎的事件，清單自己會更新。
+- **context 有狀況會說原因**：沒在跑、權限不足或連不上，並附上解法。
 - **兩個畫面**：`[B]rowse` 用來瀏覽，`[M]onitor` 用來看釘選的 container 的 log。
 - **terminu 家族共通的按鍵**：`Space` 列出這裡能做什麼，`?` 列出這裡能按的每個鍵。
 
@@ -58,7 +64,8 @@ curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/install.sh | s
 
 ### 第一次啟動
 
-boxu 打開就是 `[B]rowse` 畫面，cursor 停在 Containers。
+boxu 打開就是 `[B]rowse` 畫面，cursor 停在 Containers，並勾選這台機器上的 context；要看其他的（包括用 ssh 連的遠端），按
+`C` 勾選。在你動手改任何東西之前，boxu 不會寫任何檔。
 
 ### 更新
 
@@ -84,9 +91,10 @@ curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/uninstall.sh |
 
 1. 執行 `boxu`。
 2. 按 `j`、`k` 在種類之間移動，旁邊的清單會跟著換。
-3. 按 `Enter` 或 `Tab` 到清單上，按 `Space` 看那裡能做什麼。
-4. 按 `M` 到 Monitor 畫面，按 `B` 回來。
-5. 按 `q` 離開。
+3. 按 `Enter` 或 `Tab` 到清單上，按 `/` 篩選，按 `Space` 看那裡能做什麼。
+4. 按 `C` 勾選要看哪些 context。
+5. 按 `M` 到 Monitor 畫面，按 `B` 回來。
+6. 按 `q` 離開。
 
 ## 使用方式與按鍵
 
@@ -119,6 +127,7 @@ boxu 自己的鍵：
 | 鍵 | 哪裡 | 做什麼 |
 |---|---|---|
 | `B`、`M` | 任何地方 | `[B]rowse` 與 `[M]onitor` 畫面 |
+| `C` | 任何地方 | 勾選要看哪些 context |
 
 ## 設定與資料存放位置
 
@@ -128,11 +137,17 @@ boxu 自己的鍵：
 | 狀態 | `state.yaml`，跟設定放在一起 | `BOXU__STATE` |
 | 資料 | `~/.boxu/` | `BOXU__DATA` |
 
-這幾個檔 boxu 目前都還不會寫。家族共用的設定 key 裡，之後會讀 `input_tab_width`（預設 `4`）：log 裡的一個 tab 畫成幾格。
+- `config.yaml` 由你自己寫，boxu 只讀不寫。家族共用的設定 key 裡，boxu 會讀 `input_tab_width`（預設 `4`）：log 裡的一個
+  tab 畫成幾格。
+- `state.yaml` 記著你勾選的 context，以及你把 panel 之間的線移到哪裡。刪掉它，boxu 就回到預設。
+- 資料目錄放的是你寫給 boxu 用的東西，目前還沒有任何檔。
+
+boxu 讀不了的檔絕不會被蓋掉：它會先問你要不要把檔移成 `.bak`。
 
 ## 限制
 
-- boxu 還在開發中：還不會列出引擎裡的東西。
+- boxu 還在開發中：目前只支援 Docker 引擎，而且只能看、還不能操作。
+- 清單下面的明細與 Monitor 畫面目前還是空的。
 - 只支援 macOS 與 Linux（WSL 也可以），沒有 Windows 版。
 
 ## 相關連結

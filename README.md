@@ -8,8 +8,10 @@
 **Every container runtime in one terminal screen.**
 
 boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
-volumes, with the details of whatever the cursor is on right under the list. It is being built: the screens are in
-place, and the engines are being wired in one at a time, Docker first.
+volumes, from every context you check, in the same lists. It finds Docker's contexts by itself (Docker Desktop,
+OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It is being
+built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next, and so do the details under the
+list and the actions.
 
 ![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
 
@@ -17,7 +19,11 @@ place, and the engines are being wired in one at a time, Docker first.
 
 - **One list of kinds, always the same**: Compose, Pods, Containers, Images, Networks, Volumes and Contexts. Move the
   cursor and the list beside it follows.
-- **Details under the list**: the item under the cursor, in tabs.
+- **Several contexts at once**: `C` checks which contexts to show; with more than one, every list says which context a
+  row is from, and an engine two contexts point at is listed once.
+- **What is in use**: images, networks and volumes say how many containers use them; the ones nobody uses are dimmed.
+- **Always current**: boxu listens to each engine's events, so the lists follow by themselves.
+- **A context in trouble says why**: not running, no permission or unreachable, with what to do about it.
 - **Two screens**: `[B]rowse` to look around, `[M]onitor` for the logs of the containers you pin.
 - **The terminu family's keys**: `Space` shows what you can do here, `?` every key that works here.
 
@@ -63,7 +69,8 @@ No sudo: it installs to `~/.local/bin`.
 
 ### The first start
 
-boxu opens on the `[B]rowse` screen with the cursor on Containers.
+boxu opens on the `[B]rowse` screen with the cursor on Containers, and checks the contexts on this machine; press `C`
+to check others, a remote one over ssh among them. It writes nothing until you change something.
 
 ### Update
 
@@ -89,9 +96,10 @@ curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/uninstall.sh |
 
 1. Run `boxu`.
 2. Press `j` and `k` to go through the kinds; the list beside them follows.
-3. Press `Enter` or `Tab` to go over to the list, `Space` to see what you can do there.
-4. Press `M` for the Monitor screen, `B` to come back.
-5. Press `q` to quit.
+3. Press `Enter` or `Tab` to go over to the list, `/` to filter it, `Space` to see what you can do there.
+4. Press `C` to check which contexts to show.
+5. Press `M` for the Monitor screen, `B` to come back.
+6. Press `q` to quit.
 
 ## Usage
 
@@ -124,6 +132,7 @@ boxu's own:
 | Key | Where | What it does |
 |---|---|---|
 | `B`, `M` | everywhere | The `[B]rowse` and `[M]onitor` screens |
+| `C` | everywhere | Check which contexts to show |
 
 ## Settings and data
 
@@ -133,12 +142,18 @@ boxu's own:
 | State | `state.yaml`, beside the settings | `BOXU__STATE` |
 | Data | `~/.boxu/` | `BOXU__DATA` |
 
-boxu does not write any of them yet. Of the family's shared setting keys it will read `input_tab_width` (default `4`):
-how many cells a tab in a log is drawn as.
+- `config.yaml` is yours to write; boxu only reads it. Of the family's shared setting keys it reads `input_tab_width`
+  (default `4`): how many cells a tab in a log is drawn as.
+- `state.yaml` keeps the contexts you checked and where you moved the lines between panels. Delete it and boxu is
+  back to its defaults.
+- The data directory is for what you write for boxu; nothing is kept there yet.
+
+A file boxu cannot read is never overwritten: boxu asks to move it aside to `.bak` first.
 
 ## Limits
 
-- boxu is being built: it does not list what your engines hold yet.
+- boxu is being built: only Docker engines for now, and it shows what they hold without acting on it yet.
+- The details under the list and the Monitor screen are still empty.
 - macOS and Linux only (WSL too); there is no Windows build.
 
 ## Links

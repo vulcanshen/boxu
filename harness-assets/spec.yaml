@@ -1,4 +1,4 @@
-id: 6
+id: 7
 from: v1.3.6
 to: v1.3.7
 tasks:
@@ -8,7 +8,7 @@ tasks:
     tdp: [tdp screen.1, tdp screen.2, tdp screen.3, tdp screen.5, tdp L1, tdp L3, tdp L5, tdp K1, tdp K2, tdp M4, tdp panel.1, tdp panel.13, tdp P3]
     remark:
       - |
-        Browse 的預設版面（Screen.Layout），上下 4:6（idea.md 提過、未確認；之後使用者可以用 screen.9 的鍵自己調）：
+        Browse 的預設版面（Screen.Layout），上下 4:6（user 2026-11-26 看過成品確認；之後使用者可以用 screen.9 的鍵自己調）：
         ┌[1] KINDS───────┐┏[2] CONTAINERS━━━━━━━━━━━━━━━━━━━━━━━┓
         │ Compose      3 │┃ NAME        STATUS    IMAGE   PORTS  ┃
         │ Containers  12 │┃ shop-web-1  running   web:dev 8080   ┃
@@ -21,7 +21,7 @@ tasks:
       - "[2] 跟著 [1] 的 cursor 換種類，[3] 跟著 [2] 的 cursor 換那一項（tdp panel.13 的明細，List.OnMove）；focus 不動"
       - idea.md 畫的 [3] 上框（名稱在左、分頁靠右）不照畫：panel 的 tab 照 tdp panel.4 的膠囊串接在 [N] 後面
       - "[3] 的 tab 順序是 LOG、RELATIVES、INFO（user 2026-11-26），一個種類只有對它有意義的那幾個、順序不變：Containers 三個都有，Images、Networks、Volumes 是 RELATIVES、INFO，其他只有 INFO"
-      - "[3] 停在哪個 tab：使用者上次選的那個（h|l 選的；還沒選過算 LOG），這個種類沒有它時停在這個種類的第一個。理由：照位置記的話，換種類時同一個位置會變成另一個 tab"
+      - "[3] 停在哪個 tab（user 2026-11-26 定）：預設 LOG，這一次執行裡用 h|l 選了別的就記住，不存檔、重開又是 LOG；這個種類沒有記著的那個時停在這個種類的第一個"
   - id: 2
     spec: 1
     request: "tdp E1：命令列 boxu version、boxu help、boxu update、boxu iconwidth"
@@ -58,10 +58,11 @@ tasks:
       - 開啟時、按 [C] 時、切到 Contexts 種類時重新偵測；結果與每個 context 的狀態變化記進 App Log（背景做的事）
       - 連不上不是 app 自己的問題：app 照常開著，細節進 App Log（tdp E3「app 外面的東西」、F5）
   - id: 6
-    spec: 1
-    request: "可以複選 context：C 打開勾選選單，可以全選，記住勾選；chip 列右邊寫 [C]ontext: orbstack +2；第一次開啟只勾本機的"
+    spec: 7
+    request: "可以複選 context：C 打開勾選選單，可以全選，記住勾選；chip 列右邊寫 [C]ontext: orbstack +2；第一次開啟勾存在而且連得上的"
     tdp: [tdp screen.4, tdp checkbox, tdp finder, tdp M4, tdp M5, tdp L2, tdp P3]
     remark:
+      - "第一次開啟（state.yaml 沒有 contexts）：偵測到的每個 context 都試連一次，連上的勾著、連不上的拿掉勾；連不上的不跳 toast（不是使用者勾的，沒有東西壞掉），App Log 記一筆 INFO 寫原因；用 ssh 的也試（BatchMode，不會問密碼）。使用者按 C 選過之前不寫檔，所以每次啟動都重新試"
       - "[C]ontext 是 global operation（不屬於任何 panel），開 checkbox popup（清單加搜尋，`Space` 勾、`Enter` 確定整組）；選項寫 context 名稱與 runtime"
       - "statusbar：`[C]ontext: <第一個> +N`，值 Lavender；一個都沒勾寫 `[C]ontext: none`"
       - 確定後寫 state.yaml；每個勾選的 context 各自開連線，不改 docker context use 與 DOCKER_CONTEXT
@@ -201,6 +202,7 @@ tasks:
       - "`[U]p`、`[x] Down`（down 的目的就是拿掉 container 與 network，照 tdp K13 放 x）、`[r]estart`、`[P]ull`；Pin all to monitor 搬到 task 36"
       - "down 要回答兩件事（要不要做、要不要連 volume），confirm 只有 Enter／Esc（tdp F6）：拆成兩列，`[x] Down`（volume 留著）與 `[X] Down with volumes`（連 volume；tdp K13：按 Shift 的鍵影響的範圍比較大），各自先問，後者的 confirm 用 Peach 寫出 volume 裡的東西會不見"
       - 靠 label 找回 compose 檔，執行 `docker --context <ctx> compose -f … -p …`；檔不在時 up、pull 停用（tdp M6）
+      - "containerd 的 project：nerdctl compose 只認 compose 檔、不認 project 名稱，也不在 container 上記檔在哪（2026-11-26 在真的 containerd 上實測：restart 回「no configuration file provided」）。所以 restart、down 不跑 nerdctl compose，直接對帶這個 project label 的 container、network、volume 動手；up、pull 沒有檔可以給，停用"
       - up、pull 要跑一陣子：在背景跑，[2] 的位置列寫正在跑的工作（tdp panel.10）；做完 Success toast，失敗時程式印的那幾行放進 error popup（tdp toast.1：要看完再決定的失敗）
   - id: 25
     spec: 1
@@ -294,12 +296,12 @@ tasks:
       - 格子的框：有 focus 的那一格是粗線 Blue、名稱加粗，其他細線 Surface2（tdp L5：不只靠顏色）；勾了不只一個 context 時名稱前面加 context
       - 格子裡是 log 的最後幾列，一行太長就截掉（細看用 z 或 Enter）；串流內容不變暗（tdp T2）
   - id: 36
-    spec: 1
+    spec: 7
     request: Containers 的 Pin to monitor、Compose 與 Pods 的 Pin all to monitor（把那一組正在跑的全部 pin）；pin 認 context＋名字、不認 container ID（compose 重建後同名的回到原位）；pin 和順序在重開 app 後還在，每個 context 各記一份
     tdp: [tdp E3, tdp P5]
     remark:
       - "存在 ~/.boxu/pins.yaml（資料，tdp E3 舉的例：kbu 的釘選）：一份有順序的清單，每筆是 context 的 key 加 container 名稱。idea.md 寫「每個 context 各記一份」，改成一份是為了 Move to start 真的能到第一頁第一格；沒勾的 context 的 pin 留在檔裡、不顯示，目的（重開還在、認 context＋名字）一樣"
-      - "Browse 的 `[p]in to monitor`（container；已經 pin 的停用）、`[p]in all to monitor`（compose project、pod：把它正在跑的 container 都 pin）"
+      - "Browse 的 `[p]in to monitor`（container；已經 pin 的停用）、`[p]in all to monitor`（compose project、pod：把它正在跑的 container 都 pin）；兩個都在 [2] 的提示列寫 p:pin（user 2026-11-26）"
       - pin 指到 app 外面的東西：context 不在或 container 不在時留著（同名的再跑起來要回到原位），不警告
   - id: 37
     spec: 2
@@ -339,7 +341,7 @@ tasks:
     tdp: [tdp M2, tdp M3, tdp M5, tdp P3, tdp F6, tdp toast]
     remark:
       - "全部清掉是 panel operation `Un[P]in all`：跟一格的 un[p]in 同一個字母、大寫是全部（同 K13 一項小寫、很多大寫的排法；一樣不是刪除，不用 X）。清掉的包括 container 沒在跑、畫面上看不到的 pin"
-      - "Unpin all 先問（tdp F6）：一格的 unpin 按一下 p 就 pin 得回來，整份清單與排好的順序清掉就要一個一個重來；沒有 pin 時停用"
+      - "Unpin all 先問（tdp F6；user 2026-11-26 確認）：一格的 unpin 按一下 p 就 pin 得回來，整份清單與排好的順序清掉就要一個一個重來；沒有 pin 時停用"
       - "`[m]ove to start`、`un[p]in`（還能再 pin 回來，不是刪除，不用 x：tdp K13）"
       - Move to start 之後 focus 留在原本的位置（不跟過去），可以連丟好幾個
   - id: 42

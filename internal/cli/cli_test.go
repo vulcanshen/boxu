@@ -45,8 +45,8 @@ J
   echo '{"CreatedAt":"2026-11-26 17:16:12 +0800 CST","ID":"sha256:i2","Repository":"mine","Tag":"1","Name":"docker.io/library/mine:1","Size":"9.31MB"}'
   echo '{"CreatedAt":"2026-11-26 17:16:08 +0800 CST","ID":"sha256:i3","Repository":"<none>","Tag":"<none>","Name":"","Size":"1.5 KiB"}' ;;
 "network ls --format {{.Name}}") echo shop_default; echo bridge; echo host ;;
-"network inspect shop_default bridge host") echo '[{"Name":"shop_default","Id":"4aec","IPAM":{"Config":[{"Subnet":"10.4.1.0/24"}]}},{"Name":"bridge","Id":"17f2","IPAM":{"Config":[{"Subnet":"10.4.0.0/24"}]}},{"Name":"host","Id":""}]' ;;
-"volume ls --format {{json .}}") echo '{"Driver":"local","Mountpoint":"/var/lib/nerdctl/1935db59/volumes/default/shop_data/_data","Name":"shop_data"}' ;;
+"network inspect shop_default bridge host") echo '[{"Name":"shop_default","Id":"4aec","Labels":{"com.docker.compose.network":"default","com.docker.compose.project":"shop"},"IPAM":{"Config":[{"Subnet":"10.4.1.0/24"}]}},{"Name":"bridge","Id":"17f2","IPAM":{"Config":[{"Subnet":"10.4.0.0/24"}]}},{"Name":"host","Id":""}]' ;;
+"volume ls --format {{json .}}") echo '{"Driver":"local","Labels":"com.docker.compose.project=shop,com.docker.compose.volume=data","Mountpoint":"/var/lib/nerdctl/1935db59/volumes/default/shop_data/_data","Name":"shop_data"}' ;;
 "namespace ls -q") echo other; echo k8s.io; echo moby; echo default ;;
 "stop c2"|"rm -f c2"|"rmi docker.io/library/mine:1") echo "$ns $*" >> "$BOXU_TEST_ASKED" ;;
 "volume ls -q") [ -f "$BOXU_TEST_ASKED.pruned" ] && echo a || { echo a; echo b; echo c; } ;;
@@ -93,6 +93,9 @@ func TestContainerd(t *testing.T) {
 	if len(snap.Networks) != 3 || snap.Networks[0].Subnet != "10.4.1.0/24" || snap.Networks[0].Builtin || !snap.Networks[1].Builtin ||
 		snap.Networks[2].ID != "host" {
 		t.Errorf("the networks are %+v", snap.Networks)
+	}
+	if snap.Networks[0].Project != "shop" || snap.Networks[1].Project != "" || snap.Volumes[0].Project != "shop" {
+		t.Errorf("the compose project of the network or the volume is not read: %+v %+v", snap.Networks, snap.Volumes)
 	}
 	if len(snap.Volumes) != 1 || snap.Volumes[0].Name != "shop_data" {
 		t.Errorf("the volumes are %+v", snap.Volumes)

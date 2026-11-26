@@ -80,8 +80,8 @@ No sudo: it installs to `~/.local/bin`.
 
 ### The first start
 
-boxu opens on the `[B]rowse` screen with the cursor on Containers, and checks the contexts on this machine; press `C`
-to check others, a remote one over ssh among them. It writes nothing until you change something.
+boxu opens on the `[B]rowse` screen with the cursor on Containers, and checks every context it finds that answers; press
+`C` to check another set. It writes nothing until you change something.
 
 ### Update
 

@@ -36,6 +36,7 @@ type boxu struct {
 
 	contexts []box.Context    // the contexts on this machine, as detected
 	conns    map[string]*conn // the connections to the checked ones, by key
+	trial    map[string]bool  // the contexts a first start checked to see whether they answer
 	started  bool             // the contexts have been detected once
 
 	supported [kindCount]bool // the kinds some checked context has

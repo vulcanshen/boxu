@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -169,13 +170,14 @@ func (b *boxu) detected(found []box.Context) tea.Cmd {
 			b.a.Log(terminu.Info, fmt.Sprintf("Found %s: %s", plural(len(found), "context"), strings.Join(names, ", ")))
 		}
 		if b.state.Contexts == nil {
-			// The first start: the local ones (they are on this machine,
-			// nothing is reached over the network unasked).
+			// The first start: every context that is there and answers (the
+			// user's decision of 2026-11-26). Each is tried once; the ones
+			// that do not answer are unchecked as they fail.
 			b.state.Contexts = []string{}
+			b.trial = map[string]bool{}
 			for _, c := range found {
-				if c.Local() {
-					b.state.Contexts = append(b.state.Contexts, c.Key())
-				}
+				b.state.Contexts = append(b.state.Contexts, c.Key())
+				b.trial[c.Key()] = true
 			}
 		} else {
 			// A checked context that is gone names something outside boxu
@@ -294,6 +296,18 @@ func (b *boxu) gotInfo(msg infoMsg) tea.Cmd {
 		if msg.engine != nil {
 			msg.engine.Close()
 		}
+		return nil
+	}
+	trial := b.trial[msg.key]
+	delete(b.trial, msg.key)
+	if msg.err != nil && trial {
+		// Checked on the first start only to see whether it answers.
+		b.a.Log(terminu.Info, fmt.Sprintf("%s does not answer (%s): not checked", c.ctx.Name, box.AsProblem(msg.err).Why))
+		b.drop(c)
+		delete(b.conns, msg.key)
+		b.state.Contexts = slices.DeleteFunc(b.state.Contexts, func(key string) bool { return key == msg.key })
+		b.findSame()
+		b.rebuild()
 		return nil
 	}
 	if msg.err != nil {

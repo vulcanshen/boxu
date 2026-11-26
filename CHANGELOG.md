@@ -17,5 +17,8 @@ Each release names the version of terminu design (tdp) it follows.
 - Podman: its connections are found, pods can be opened, started, stopped and deleted.
 - containerd, a context a namespace, through `nerdctl`; CRI-O through `crictl`, to look at only. Either on this machine or
   on another over ssh.
+- The first start checks every context that is found and answers.
+- A compose project of containerd is restarted and taken down by what carries its label: `nerdctl compose` cannot find
+  a project without its compose file.
 - Contexts: add one by hand with a form, edit it, delete it, test a connection.
 - `boxu version`, `boxu help`, `boxu update` and `boxu iconwidth`.

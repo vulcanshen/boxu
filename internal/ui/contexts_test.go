@@ -42,17 +42,32 @@ func twoEngines(dir string) *fakeWorld {
 	return f
 }
 
-// The first start checks the local contexts only, and the statusbar names
-// the checked one (tdp screen.4); nothing is written until the user chooses.
-func TestFirstStartChecksLocal(t *testing.T) {
+// The first start checks every context that answers, over ssh too, and not
+// the ones that do not: those are tried once, with no toast, and the App Log
+// says so. The statusbar names the checked ones (tdp screen.4); nothing is
+// written until the user chooses.
+func TestFirstStartChecksWhatAnswers(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {
 		f := twoEngines(t.TempDir())
-		_, d := startBoxu(t, f, 100, 40, "shop-web-1")
-		if !strings.HasSuffix(strings.TrimRight(d.Screen()[0], " "), "[C]ontext: orbstack") {
+		f.contexts = append(f.contexts, box.Context{Name: "colima", Runtime: box.Docker, Address: "unix:///run/colima.sock"})
+		_, d := startBoxu(t, f, 100, 40, "gateway")
+		if !strings.HasSuffix(strings.TrimRight(d.Screen()[0], " "), "[C]ontext: orbstack +1") {
 			t.Errorf("the statusbar is %q", d.Screen()[0])
 		}
-		if d.Has("gateway") {
-			t.Error("a context over ssh was reached on a first start")
+		if row(d, "gateway", "prod", "running") == "" || row(d, "shop-web-1", "orbstack") == "" {
+			t.Error("the contexts that answer are not both listed")
+		}
+		if d.Has("Cannot connect to colima") {
+			t.Error("a context that does not answer on a first start is told in a toast")
+		}
+		d.Advance(12 * time.Second)
+		d.Press("C")
+		if row(d, "colima", "docker", "\U000F0131") == "" || row(d, "prod", "docker", "\U000F0132") == "" {
+			t.Error("the popup does not have what answers checked and the rest not")
+		}
+		d.Press("Esc", "!")
+		if !d.Has("colima does not answer (nothing answers at unix:///run/colima.sock)") {
+			t.Error("the App Log does not say why colima is not checked")
 		}
 		if _, err := os.Stat(f.stateFile()); !errors.Is(err, os.ErrNotExist) {
 			t.Error("state.yaml was written before the user chose anything")
@@ -66,6 +81,7 @@ func TestFirstStartChecksLocal(t *testing.T) {
 func TestPickContexts(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {
 		f := twoEngines(t.TempDir())
+		writeFile(t, f.stateFile(), "contexts: [docker/orbstack]\n")
 		_, d := startBoxu(t, f, 110, 40, "shop-web-1")
 		d.Press("C")
 		if !d.Has("CONTEXTS") || !d.Has("Select all") || row(d, "orbstack", "docker", "\U000F0132") == "" || row(d, "prod", "docker") == "" {
@@ -97,6 +113,7 @@ func TestPickContexts(t *testing.T) {
 // Esc on the popup changes nothing.
 func TestPickContextsCancelled(t *testing.T) {
 	f := twoEngines(t.TempDir())
+	writeFile(t, f.stateFile(), "contexts: [docker/orbstack]\n")
 	_, d := startBoxu(t, f, 110, 40, "shop-web-1")
 	d.Press("C", "G", "Space", "Esc")
 	d.Advance(time.Second)
@@ -156,6 +173,7 @@ func TestCheckedContextGone(t *testing.T) {
 func TestCannotConnect(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {
 		f := shop(t.TempDir())
+		writeFile(t, f.stateFile(), "contexts: [docker/orbstack]\n")
 		engine := f.engines["docker/orbstack"]
 		engine.set(func(e *fakeEngine) {
 			e.err = &box.Problem{State: box.NotRunning, Why: "nothing answers at unix:///run/orbstack.sock", Fix: "Start the engine"}

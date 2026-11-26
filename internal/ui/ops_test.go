@@ -334,6 +334,43 @@ func TestComposeFileGone(t *testing.T) {
 	}
 }
 
+// A compose project of containerd is restarted and taken down through the
+// engine, by what carries the project's label: nerdctl compose cannot find
+// a project without its compose file, and does not note where that is.
+func TestComposeOfContainerd(t *testing.T) {
+	f := &fakeWorld{dir: t.TempDir(),
+		contexts: []box.Context{{Name: "default", Runtime: box.Containerd, Address: "unix:///run/containerd/containerd.sock", Namespace: "default"}},
+		engines: map[string]*fakeEngine{"containerd/default": {
+			info: box.Info{ID: "cd/default", Version: "2.1.0", Features: box.Features{Compose: true, Networks: true, Volumes: true}},
+			snap: box.Snapshot{
+				Containers: []box.Container{
+					{ID: "w", Name: "shop-web-1", Image: "nginx", State: "running", Project: "shop"},
+					{ID: "t", Name: "shop-tick-1", Image: "alpine", State: "running", Project: "shop"},
+					{ID: "s", Name: "solo", Image: "alpine", State: "running"},
+				},
+				Networks: []box.Network{{ID: "n1", Name: "shop_default", Project: "shop"}, {ID: "n2", Name: "bridge", Builtin: true}},
+				Volumes:  []box.Volume{{Name: "shop_data", Project: "shop"}, {Name: "spare"}},
+			},
+		}},
+	}
+	engine := f.engines["containerd/default"]
+	_, d := startBoxu(t, f, 120, 40, "shop-web-1")
+	d.Press("g", "g", "Enter", "r")
+	waitFor(t, d, "Restarted shop")
+	if got := engine.asked(); got != "restart w; restart t" {
+		t.Errorf("restart asked the engine %q", got)
+	}
+	d.Advance(5 * time.Second)
+	d.Press("X", "Enter")
+	waitFor(t, d, "Took down shop")
+	if got := engine.asked(); got != "restart w; restart t; remove w; remove t; network remove n1; volume remove shop_data" {
+		t.Errorf("down with volumes asked the engine %q", got)
+	}
+	if len(f.ran) != 0 {
+		t.Errorf("boxu ran %q for a project of containerd", f.ran)
+	}
+}
+
 // crio is a machine with a CRI-O context: what the kubelet manages.
 func crio(dir string) *fakeWorld {
 	return &fakeWorld{dir: dir,

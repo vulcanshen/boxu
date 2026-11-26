@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"runtime"
@@ -113,7 +114,6 @@ func (b *boxu) gotOp(msg opMsg) tea.Cmd {
 	case len(msg.lines) > 0:
 		// A program's own words: more than a toast holds, and what to read
 		// before trying again (tdp toast.1).
-		b.a.Log(terminu.Error, msg.fail+": "+msg.lines[len(msg.lines)-1])
 		cmds = append(cmds, b.a.Error(msg.fail, msg.lines...))
 	default:
 		cmds = append(cmds, b.a.Toast(terminu.Error, msg.fail+": "+box.AsProblem(msg.err).Why))
@@ -181,13 +181,13 @@ func (b *boxu) listActions() []terminu.Action {
 		{Key: "o", Label: "Open in browser", Desc: "a port it publishes", Scope: terminu.ItemScope,
 			Hidden: func() bool { return b.on(kindContainers)() || len(published(cur().ct)) == 0 }, Do: b.openBrowser},
 
-		{Key: "p", Label: "Pin to monitor", Desc: "follow its log on the Monitor screen", Scope: terminu.ItemScope,
+		{Key: "p", Label: "Pin to monitor", Desc: "follow its log on the Monitor screen", Scope: terminu.ItemScope, Hint: "pin",
 			Hidden: b.on(kindContainers), Do: b.pin,
 			Disabled: func() bool {
 				it := cur()
 				return it.c == nil || b.pinned(store.Pin{Context: it.c.ctx.Key(), Name: it.name})
 			}},
-		{Key: "p", Label: "Pin all to monitor", Desc: "follow the logs of its running containers", Scope: terminu.ItemScope,
+		{Key: "p", Label: "Pin all to monitor", Desc: "follow the logs of its running containers", Scope: terminu.ItemScope, Hint: "pin",
 			Hidden: b.on(kindCompose, kindPods), Do: b.pin},
 
 		{Key: "U", Label: "Up", Desc: "create and start its containers", Scope: terminu.ItemScope,
@@ -444,11 +444,51 @@ func (b *boxu) hasComposeFiles(it item) bool {
 // compose runs a compose subcommand on the project with its engine's own
 // client, in the background; what it printed goes in an error popup when it
 // fails.
+// composeByHand restarts or takes down a project of containerd through the
+// engine: nerdctl compose finds a project only by its compose file, which it
+// does not note on what it makes, so there is nothing to give it. What is the
+// project's is what carries its label.
+func (b *boxu) composeByHand(it item, sub, doing, done, fail string) tea.Cmd {
+	snap, name := it.c.snap, it.name
+	return b.run(it.c, doing+" "+name+"…", done+" "+name, "Cannot "+fail+" "+name, slow, func(ctx context.Context, e box.Engine) error {
+		var errs []error
+		for _, ct := range snap.Containers {
+			if ct.Project != name {
+				continue
+			}
+			if sub == "restart" {
+				errs = append(errs, e.ContainerDo(ctx, ct.ID, box.Restart))
+			} else {
+				errs = append(errs, e.RemoveContainer(ctx, ct.ID))
+			}
+		}
+		if sub == "restart" {
+			return errors.Join(errs...)
+		}
+		for _, n := range snap.Networks {
+			if n.Project == name {
+				errs = append(errs, e.RemoveNetwork(ctx, n.ID))
+			}
+		}
+		if sub == "down -v" {
+			for _, v := range snap.Volumes {
+				if v.Project == name {
+					errs = append(errs, e.RemoveVolume(ctx, v.Name))
+				}
+			}
+		}
+		return errors.Join(errs...)
+	})
+}
+
 func (b *boxu) compose(sub, doing, done, fail string) func() tea.Cmd {
 	return func() tea.Cmd {
 		it, _, ok := b.currentItem()
 		if !ok || it.c == nil {
 			return nil
+		}
+		if it.c.ctx.Runtime == box.Containerd && sub != "up" && sub != "pull" {
+			return b.composeByHand(it, sub, doing, done, fail)
 		}
 		args := []string{"compose", "-p", it.name}
 		files, dir := b.composeFiles(it)

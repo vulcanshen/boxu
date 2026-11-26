@@ -8,7 +8,7 @@ tasks:
       [1] KINDS：一般清單（tgo List），欄位 KIND、COUNT，七列固定：Compose、Pods、Containers、Images、Networks、Volumes、Contexts，名稱前面一個 Nerd Font icon
       [2]：label 是 [1] cursor 那個種類的名字（CONTAINERS、IMAGES……），body 是那個種類自己的清單（各有自己的欄位、cursor 與篩選）；[1] 的 cursor 一移動（List.OnMove）就換，focus 不動
       [3] 的 tab 照 LOG、RELATIVES、INFO 的順序，跟著種類換：Containers（包括鑽進 project 或 pod 之後的）三個都有，Images、Networks、Volumes 是 RELATIVES、INFO，其他只有 INFO；第一個是 panel 的 label，其餘是 Panel.Tabs，h|l 切換
-      [3] 停在使用者上次用 h|l 選的那個 tab（還沒選過算 LOG）；這個種類沒有它時停在這個種類的第一個，記著的那個不變，回到有它的種類又是它
+      [3] 停在使用者這一次執行裡上次用 h|l 選的那個 tab（還沒選過算 LOG；只記在記憶體，不存檔，重開又是 LOG）；這個種類沒有它時停在這個種類的第一個，記著的那個不變，回到有它的種類又是它
       [1] 上的 Enter（[Enter] Open，hint Enter:open）：focus 移到 [2]（Panel.Details、Action.ToDetails）
       Monitor 目前是一個 panel（[1] PINS），沒有 pin 時的空狀態見 task 42
     test:
@@ -81,17 +81,17 @@ tasks:
       - TestProblems
       - TestCannotConnect
   - id: 6
-    spec: 1
+    spec: 7
     implementation: |
       global operation [C]ontext（說明 check which contexts to show），熱鍵 C：先重新偵測，再開 checkbox popup（tgo Checks，標題 CONTEXTS，有 lib 的 Select all 與搜尋），一列一個 context，寫名稱與 runtime
       Enter：先寫 state.yaml（Checks.Commit；寫不進去 popup 留著、lib 開 error popup），再連上新勾的、關掉取消勾的，Success toast「Checked 2 contexts: orbstack, prod」；還勾著的照原本的順序，新勾的接在後面
       Esc：什麼都不變
       機器上一個 context 都沒有時不開 popup，Warning toast「No contexts found on this machine」
       statusbar（App.Status，chip 列右邊）：「[C]ontext: <第一個勾選的> +N」，字 Overlay0、值 Lavender；一個都沒勾是 none，還在偵測是 …
-      第一次啟動（state.yaml 沒有 contexts）：勾本機的（unix://），不寫檔
+      第一次啟動（state.yaml 沒有 contexts）：偵測到的 context 全部先勾起來各連一次；連上的留著，連不上的把勾拿掉、連線收掉、不再重試、不跳 toast，App Log 記 INFO「<name> does not answer (<原因>): not checked」；不寫檔
       一個都沒勾時 [2] 的空狀態：「No context is checked」／「Press [C] to check the contexts to show」
     test:
-      - TestFirstStartChecksLocal
+      - TestFirstStartChecksWhatAnswers
       - TestPickContexts
       - TestPickContextsCancelled
       - TestNoContextChecked
@@ -280,6 +280,7 @@ tasks:
     implementation: |
       [2] 的 item operation（Compose，cursor 在 project 上）：[U]p、[r]estart、[P]ull、[x] Down、[X] Down with volumes
       執行那個 context 的 CLI 的 compose：docker --context <ctx> compose -p <project> [-f <compose 檔>…] up -d／pull／restart／down／down -v；up、pull 帶 label com.docker.compose.project.config_files 的檔、在 label 的 working_dir 裡跑，restart、down 只用 project 名
+      containerd 的 project 不跑 compose：restart 是對 project 的每個 container 做 restart；down 是刪掉它的每個 container（rm -f）、再刪 project label 是它的 network；down -v 再刪 project label 是它的 volume；其中有失敗的，Error toast 寫引擎的話。up、pull 因為 nerdctl 不記 compose 檔而停用
       compose 檔有一個不在了（或 context 不在本機）：[U]p、[P]ull 停用，其他照常
       [x] Down 先問：DOWN: <project>，「Its containers and its networks are removed.」「Its volumes stay.」「Take <project> down?」，Enter:down；[X] 的第二句換成 Peach 的「Its volumes are removed too: what they hold is gone.」，問句「Take <project> down with its volumes?」
       在背景跑（最多 20 分鐘），[2] 的位置列寫「Bringing up <project>…」；做完 Success toast（Brought up／Pulled the images of／Restarted／Took down <project>）並重讀
@@ -287,6 +288,7 @@ tasks:
     test:
       - TestComposeActions
       - TestComposeFileGone
+      - TestComposeOfContainerd
   - id: 25
     spec: 1
     implementation: |
@@ -343,9 +345,10 @@ tasks:
       - TestMonitorFollowsContainers
       - TestFirstLaunch
   - id: 36
-    spec: 1
+    spec: 7
     implementation: |
       Browse [2] 的 item operation [p]in to monitor（Containers；已經 pin 的停用）：把（context 的 key、container 名稱）加到 pins 的最後，寫 ~/.boxu/pins.yaml（BOXU__DATA 覆寫），Success toast「Pinned <name> to the Monitor」
+      兩個 pin 動作在 [2] 的提示列都寫 p:pin（已經 pin 的 container 上動作停用，lib 照停用的畫法）
       [p]in all to monitor（Compose、Pods）：把那一組正在跑、還沒 pin 的 container 都加進去，Success toast「Pinned 2 containers of <name> to the Monitor」；那一組沒有 container 在跑時 Info toast「Nothing to pin: no container of <name> is running」；在跑的都已經 pin 了時 Info toast「Nothing new to pin: <name> is on the Monitor already」
       pins.yaml：pins 是一份有順序的清單，每筆 context 與 name；啟動時讀，沒勾或連不上的 context 的 pin 留在檔裡、不顯示
       讀不了：App.MoveAside；沒有 context 或 name、或重複的那幾筆：先 KeepAside 備份、把那幾筆拿掉重寫，收成 MisfitNotice
@@ -446,7 +449,7 @@ tasks:
     implementation: |
       containerd 的引擎（internal/cli 的 Containerd）跑 nerdctl --address <socket> --namespace <ns>：位址是 unix:// 時在本機用 sh -c 跑，ssh://user@host[:port]/<socket> 時用 ssh -o BatchMode=yes -o ConnectTimeout=10 [-p port] user@host 到那台跑，指令整個引號包好給那邊的 shell
       Info：nerdctl info --format '{{json .}}'；引擎的 ID 是 containerd 的 ID 加 namespace（同一個 containerd 的兩個 namespace 不算同一個引擎）；Features 是 Compose、Networks、Volumes
-      讀清單是一支 script：ps -aq 再 inspect（名稱、image、指令、狀態與 exit code、ports、networks、mounts、label、compose project）、images（同一個 ID 的幾個名稱收成一個 image，<none> 的沒有名稱，大小從「72.78MB」讀）、network ls 再 inspect（subnet；bridge、host、none 算內建的）、volume ls
+      讀清單是一支 script：ps -aq 再 inspect（名稱、image、指令、狀態與 exit code、ports、networks、mounts、label、compose project）、images（同一個 ID 的幾個名稱收成一個 image，<none> 的沒有名稱，大小從「72.78MB」讀）、network ls 再 inspect（subnet、label 裡的 compose project；bridge、host、none 算內建的）、volume ls（label 裡的 compose project）
       STATUS 寫 Up、Exited (<code>)；nerdctl/ 開頭的 label 與 nerdctl 自己掛的 bind mount 不列
       沒有事件串流（Events 回 nil），boxu 每 3 秒重讀
       log：nerdctl logs -f --tail <N> <id>，stdout 與 stderr 併在一起；關掉時把 client 結束

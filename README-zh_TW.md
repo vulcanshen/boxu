@@ -74,8 +74,8 @@ curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/install.sh | s
 
 ### 第一次啟動
 
-boxu 打開就是 `[B]rowse` 畫面，cursor 停在 Containers，並勾選這台機器上的 context；要看其他的（包括用 ssh 連的遠端），按
-`C` 勾選。在你動手改任何東西之前，boxu 不會寫任何檔。
+boxu 打開就是 `[B]rowse` 畫面，cursor 停在 Containers，並勾選找得到、連得上的每個 context；要換成別的組合，按 `C`
+勾選。在你動手改任何東西之前，boxu 不會寫任何檔。
 
 ### 更新
 

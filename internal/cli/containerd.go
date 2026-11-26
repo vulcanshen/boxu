@@ -193,15 +193,17 @@ func (e *Containerd) Snapshot(ctx context.Context) (box.Snapshot, error) {
 	})
 
 	var networks []struct {
-		ID   string `json:"Id"`
-		Name string
-		IPAM struct {
+		ID     string `json:"Id"`
+		Name   string
+		Labels map[string]string
+		IPAM   struct {
 			Config []struct{ Subnet string }
 		}
 	}
 	json.Unmarshal(part["networks"], &networks)
 	for _, n := range networks {
-		out := box.Network{ID: n.ID, Name: n.Name, Builtin: n.Name == "bridge" || n.Name == "host" || n.Name == "none"}
+		out := box.Network{ID: n.ID, Name: n.Name, Builtin: n.Name == "bridge" || n.Name == "host" || n.Name == "none",
+			Project: n.Labels["com.docker.compose.project"]}
 		if out.ID == "" {
 			out.ID = n.Name
 		}
@@ -215,9 +217,15 @@ func (e *Containerd) Snapshot(ctx context.Context) (box.Snapshot, error) {
 	}
 
 	lines(part["volumes"], func(line []byte) {
-		var raw struct{ Name, Driver, Mountpoint string }
+		var raw struct{ Name, Driver, Mountpoint, Labels string }
 		if json.Unmarshal(line, &raw) == nil && raw.Name != "" {
-			snap.Volumes = append(snap.Volumes, box.Volume{Name: raw.Name, Driver: raw.Driver, Mountpoint: raw.Mountpoint})
+			v := box.Volume{Name: raw.Name, Driver: raw.Driver, Mountpoint: raw.Mountpoint}
+			for _, label := range strings.Split(raw.Labels, ",") { // "a=b,c=d"
+				if k, value, _ := strings.Cut(label, "="); k == "com.docker.compose.project" {
+					v.Project = value
+				}
+			}
+			snap.Volumes = append(snap.Volumes, v)
 		}
 	})
 	return snap, nil

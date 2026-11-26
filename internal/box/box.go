@@ -212,7 +212,8 @@ type Network struct {
 	Name    string
 	Driver  string
 	Subnet  string
-	Builtin bool // the engine's own (bridge, host, none): never removed
+	Builtin bool   // the engine's own (bridge, host, none): never removed
+	Project string // the compose project it was made for, where the engine says
 }
 
 // Volume is one volume.
@@ -221,6 +222,7 @@ type Volume struct {
 	Driver     string
 	Mountpoint string
 	Created    time.Time
+	Project    string // the compose project it was made for, where the engine says
 }
 
 // Pod is one pod.

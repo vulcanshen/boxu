@@ -30,7 +30,7 @@
 - [ ] **可以複選**，照 kbu 的 namespace 選單：
   - `C` 打開勾選選單，可以全選，記住勾選。
   - chip 列右邊的 statusbar 寫 `[C]ontext: orbstack +2`。
-  - 第一次開啟只勾本機的。
+  - 第一次開啟：存在而且連得上的 context 都勾（user 2026-11-26：「應該是存在且可以存取的 context 預設就勾選」；原本是只勾本機的）。
 - [ ] **每個勾選的 context 各自開連線、各自訂閱事件**，在記憶體裡合成清單：
   - 不輪流切換，不改 `docker context use` 或 `DOCKER_CONTEXT`；需要呼叫 CLI 時（例如進 shell）在那一條指令加 `--context`。
   - 沒有事件串流的 runtime（CRI-O 可能沒有）就定時重讀。
@@ -82,6 +82,8 @@
   - Container：log／relatives／info。
   - Image、Network、Volume：relatives／info。
   - 順序是 user 2026-11-26 定的：「panel 3, tab 順序，logs > relatives > info」（原本是 info／relatives／log）。
+  - 停在哪個 tab（user 2026-11-26）：「每次都預設是 LOG, 當次有切換就記住，但是重啟一樣是 LOGS」。
+  - Browse 的 `p` 寫在 [2] 的提示列（user 2026-11-26：「p:pin 可以放到 hint」）。
 - [ ] **relatives**：
   - container 的 relatives 列出它的 image、network、volume，以及屬於哪個 compose project 或 pod。
   - image、network、volume 的 relatives 列出在用它的 container。
@@ -144,7 +146,7 @@
 - [ ] **Space 選單**：
   - **Move to start**：直接丟到第一頁第一格，其他往後退一格。焦點不跟過去，使用者可以連丟好幾個，最後再切到第一頁。
   - **unpin**。
-  - **unpin all**（user 2026-11-26：「Monitor 應該要有個 panel operation, clear all pin」）。
+  - **unpin all**（user 2026-11-26：「Monitor 應該要有個 panel operation, clear all pin」；先問一次，user：「Unpin all 先問 ok」）。
 - [ ] **沒有 pin 時**：一句說明，告訴使用者到 Browse 的 container 上按 Space → Pin to monitor。
 
 ### 操作（Space 選單）
@@ -219,7 +221,7 @@
 ### 待定（在 boxu session 談）
 
 - [3] info 分頁裡放什麼、什麼順序（每個種類各一份）。
-- Browse 上下的預設比例（提過大約 4:6，還沒確認）。
+- Browse 上下的預設比例 4:6：user 2026-11-26 看過成品，「Browse 這樣可以」。
 
 ## 後續可擴充
 

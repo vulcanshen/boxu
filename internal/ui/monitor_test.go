@@ -105,6 +105,9 @@ func TestPinAllOfStopped(t *testing.T) {
 	}
 	_, d := startBoxu(t, f, 110, 36, "shop-web-1")
 	d.Press("g", "g", "Enter", "p")
+	if !d.Has("p:pin") {
+		t.Error("the hints of [2] leave out p:pin")
+	}
 	if !d.Has("Nothing to pin: no container of shop is running") {
 		t.Error("pinning a project that does not run does not say why nothing is pinned")
 	}

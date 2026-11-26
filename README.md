@@ -1,0 +1,159 @@
+# boxu
+
+[![Release](https://img.shields.io/github/v/release/vulcanshen/boxu)](https://github.com/vulcanshen/boxu/releases)
+[![License](https://img.shields.io/github/license/vulcanshen/boxu)](LICENSE)
+
+**Language**: English · [繁體中文](README-zh_TW.md)
+
+**Every container runtime in one terminal screen.**
+
+boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
+volumes, with the details of whatever the cursor is on right under the list. It is being built: the screens are in
+place, and the engines are being wired in one at a time, Docker first.
+
+![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
+
+## Features
+
+- **One list of kinds, always the same**: Compose, Pods, Containers, Images, Networks, Volumes and Contexts. Move the
+  cursor and the list beside it follows.
+- **Details under the list**: the item under the cursor, in tabs.
+- **Two screens**: `[B]rowse` to look around, `[M]onitor` for the logs of the containers you pin.
+- **The terminu family's keys**: `Space` shows what you can do here, `?` every key that works here.
+
+## Install
+
+### Requirements
+
+- macOS or Linux (WSL too).
+- A [Nerd Font](https://www.nerdfonts.com) terminal profile: the icons and the frames are Nerd Font glyphs.
+- A truecolor (24-bit) terminal: the faded colours and the layer colours cannot be told apart in 256 colours.
+- A terminal at least 60 columns wide and 32 rows high; in a smaller one boxu shows only its name, the size it needs
+  and how to quit, and comes back as it was once the terminal grows.
+
+boxu measures how many cells an icon and a powerline symbol take when it starts; `boxu iconwidth` prints what it
+found. When it gets them wrong, set them:
+
+| Variable | What it sets |
+|---|---|
+| `BOXU__ICON_WIDTH` | The cells an icon takes, for boxu |
+| `BOXU__POWERLINE_WIDTH` | The cells a powerline symbol takes, for boxu |
+| `TERMINU__ICON_WIDTH` | The cells an icon takes, for every terminu family app: set it once and they all read it |
+| `TERMINU__POWERLINE_WIDTH` | The cells a powerline symbol takes, for every terminu family app |
+| `LC_TERMINU_ICON_WIDTH` | The cells an icon takes, brought over ssh by a family app with ssh |
+| `LC_TERMINU_POWERLINE_WIDTH` | The cells a powerline symbol takes, brought over ssh by a family app with ssh |
+
+For an icon and for a powerline symbol each, boxu takes the first one set in the order of the table, and measures only
+when none is. Run inside a family app's terminal, boxu gets the `TERMINU__` ones from the app around it; reached over
+ssh from one, the `LC_TERMINU_` ones.
+
+### Homebrew
+
+```sh
+brew install vulcanshen/tap/boxu
+```
+
+### Script
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/install.sh | sh
+```
+
+No sudo: it installs to `~/.local/bin`.
+
+### The first start
+
+boxu opens on the `[B]rowse` screen with the cursor on Containers.
+
+### Update
+
+```sh
+boxu update
+```
+
+It updates boxu the way it was installed: through Homebrew, or by downloading the latest release.
+
+### Uninstall
+
+```sh
+brew uninstall boxu
+```
+
+Installed with the script:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/uninstall.sh | sh
+```
+
+## Quick start
+
+1. Run `boxu`.
+2. Press `j` and `k` to go through the kinds; the list beside them follows.
+3. Press `Enter` or `Tab` to go over to the list, `Space` to see what you can do there.
+4. Press `M` for the Monitor screen, `B` to come back.
+5. Press `q` to quit.
+
+## Usage
+
+```
+boxu              start
+boxu version      print the version (-v, --version)
+boxu help         print the command-line usage (-h, --help)
+boxu update       update boxu to its latest release
+boxu iconwidth    print how many cells an icon and a powerline symbol take
+```
+
+The keys every family app shares:
+
+| Key | What it does |
+|---|---|
+| `Space` | What you can do here: on this item, on this panel, and for the whole app |
+| `?` | Every key that works here |
+| `!` | The App Log: what was done and what went wrong, newest last |
+| `Tab`, `1`–`9` | The next panel; jump to a panel by its number |
+| `j\|k`, `h\|l` | Move; `h\|l` switch tabs; past the last one you are back at the first |
+| `u\|d`, `gg\|G` | Half a page up and down; to the top, to the bottom |
+| `/` | Filter the list as you type |
+| `>` `<` `+` `-`, `=` | Make the panel wider, narrower, taller, shorter; put the screen's layout back |
+| `Enter` | The obvious thing: on a kind, go to its list |
+| `Esc` | Close the popup on top, or go one level up; it never leaves boxu |
+| `q` | Quit |
+
+boxu's own:
+
+| Key | Where | What it does |
+|---|---|---|
+| `B`, `M` | everywhere | The `[B]rowse` and `[M]onitor` screens |
+
+## Settings and data
+
+| What | Where | Moved by |
+|---|---|---|
+| Settings | `~/.config/boxu/config.yaml` (`$XDG_CONFIG_HOME/boxu`) | `BOXU__CONFIG` |
+| State | `state.yaml`, beside the settings | `BOXU__STATE` |
+| Data | `~/.boxu/` | `BOXU__DATA` |
+
+boxu does not write any of them yet. Of the family's shared setting keys it will read `input_tab_width` (default `4`):
+how many cells a tab in a log is drawn as.
+
+## Limits
+
+- boxu is being built: it does not list what your engines hold yet.
+- macOS and Linux only (WSL too); there is no Windows build.
+
+## Links
+
+- [CHANGELOG](CHANGELOG.md)
+
+## The terminu family
+
+boxu follows terminu design:
+
+- [terminu design](https://github.com/vulcanshen/terminu): the family's design rules
+- [terminu-go](https://github.com/vulcanshen/terminu-go): the Go library boxu is built with
+- [terminu-harness](https://github.com/vulcanshen/terminu-harness): the Claude Code plugin for building apps to terminu
+  design
+
+## License
+
+[GPL-3.0](LICENSE)

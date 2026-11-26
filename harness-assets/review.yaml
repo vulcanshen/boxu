@@ -1,4 +1,4 @@
-spec: 8
+spec: 9
 tasks:
   - id: 1
     accepted: true
@@ -69,11 +69,9 @@ tasks:
   - id: 35
     accepted: true
   - id: 36
-    accepted: false
-    reason: "tdp 不清楚：pin 指到的 context 或 container 不在時留著、不警告；E3 寫指到 app 外面不在的一筆要警告並拿掉，但 pin 就是等同名的 container 回來，這種資料算不算，E3 沒寫；已回報 tdp，等回覆"
+    accepted: true
   - id: 37
-    accepted: false
-    reason: "違反：在 [1] PINS 上 1–9 跳頁（tdp K1「app 不能在 panel 上把數字登記成熱鍵」，tdp 沒有放行）；已回報 tdp，等回覆"
+    accepted: true
   - id: 38
     accepted: true
   - id: 39

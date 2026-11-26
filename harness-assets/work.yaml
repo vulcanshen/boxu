@@ -346,12 +346,12 @@ tasks:
       - TestMonitorFollowsContainers
       - TestFirstLaunch
   - id: 36
-    spec: 7
+    spec: 9
     implementation: |
       Browse [2] 的 item operation [p]in to monitor（Containers；已經 pin 的停用）：把（context 的 key、container 名稱）加到 pins 的最後，寫 ~/.boxu/pins.yaml（BOXU__DATA 覆寫），Success toast「Pinned <name> to the Monitor」
       兩個 pin 動作在 [2] 的提示列都寫 p:pin（已經 pin 的 container 上動作停用，lib 照停用的畫法）
       [p]in all to monitor（Compose、Pods）：把那一組正在跑、還沒 pin 的 container 都加進去，Success toast「Pinned 2 containers of <name> to the Monitor」；那一組沒有 container 在跑時 Info toast「Nothing to pin: no container of <name> is running」；在跑的都已經 pin 了時 Info toast「Nothing new to pin: <name> is on the Monitor already」
-      pins.yaml：pins 是一份有順序的清單，每筆 context 與 name；啟動時讀，沒勾或連不上的 context 的 pin 留在檔裡、不顯示
+      pins.yaml：pins 是一份有順序的清單，每筆 context 與 name；啟動時讀，沒勾或連不上的 context 的 pin、container 不在或沒在跑的 pin 都照原樣留在檔裡、不顯示：不跳 toast、不記 WARN，之後再寫 pins.yaml（pin、unpin、換順序）也不拿掉，同名的 container 跑起來就回到它的位置（tdp E3-43）
       讀不了：App.MoveAside；沒有 context 或 name、或重複的那幾筆：先 KeepAside 備份、把那幾筆拿掉重寫，收成 MisfitNotice
       寫不進去：Error toast「pins.yaml could not be written: <原因>」
     test:
@@ -361,7 +361,7 @@ tasks:
       - TestPinsThatDoNotFit
       - TestPins
   - id: 37
-    spec: 2
+    spec: 9
     implementation: |
       翻頁由 grid 的 Key 收：d 與 PgDn 到下一頁第一格，u 與 PgUp 到上一頁第一格，到了最後一頁、第一頁就停在那裡；gg 到第一頁，G 到最後一頁
       有兩頁以上時，[1] PINS 框的右下角寫 <N> of <M>（Body.Scroll，例 2 of 3）；只有一頁時不寫

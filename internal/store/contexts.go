@@ -27,8 +27,7 @@ type contextsFile struct {
 	Contexts []contextEntry `yaml:"contexts"`
 }
 
-// Addable are the runtimes of a context added by hand; Apple container has
-// no socket to point at.
+// Addable are the runtimes of a context added by hand.
 var Addable = []box.Runtime{box.Docker, box.Podman, box.Containerd, box.CRIO}
 
 // ReadContexts reads contexts.yaml; a file that is not there is none. An

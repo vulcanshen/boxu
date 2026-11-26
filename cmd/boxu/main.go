@@ -1,5 +1,5 @@
-// boxu is the terminu family's container TUI: Docker, Podman, Apple
-// container, containerd and CRI-O in one screen.
+// boxu is the terminu family's container TUI: Docker, Podman, containerd
+// and CRI-O in one screen.
 package main
 
 import (

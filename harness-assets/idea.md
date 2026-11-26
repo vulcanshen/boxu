@@ -1,6 +1,6 @@
 # boxu
 
-> terminu 家族的 container TUI：Docker、Podman、Apple `container`、containerd、CRI-O 都在同一個畫面裡看和操作，取代 lazydocker。
+> terminu 家族的 container TUI：Docker、Podman、containerd、CRI-O 都在同一個畫面裡看和操作，取代 lazydocker。
 
 ## 要解決的問題
 
@@ -17,13 +17,12 @@
 
 ### Context（連到哪個端點；runtime 是它的屬性）
 
-- [ ] 五種 runtime 全接：
+- [ ] 四種 runtime 全接（原本有第五種 Apple `container`；user 2026-11-26：「我們先不支援 apple container 吧，那個感覺還在混亂中」）：
 
   | Runtime | 群組 | 備註 |
   |---|---|---|
   | Docker（含 Docker Desktop、OrbStack、Colima、Rancher Desktop、ssh 遠端） | Compose | Docker API |
   | Podman | Compose、Pods | 相容 API 加 libpod API（讀 pod）；自己算一個 runtime，不跟 Docker 混 |
-  | Apple `container` | 沒有 | macOS 26 以上；XPC API／CLI JSON；有 network、volume |
   | containerd | Compose（nerdctl） | network、volume、compose 靠 nerdctl 的設定 |
   | CRI-O | Pods | 沒有 network、volume（由 CNI 管、只有 mount） |
 
@@ -43,7 +42,6 @@
   - Podman：connection 設定、預設 socket（Linux rootless 是 `$XDG_RUNTIME_DIR/podman/podman.sock`）。
   - containerd：`/run/containerd/containerd.sock`，連上後列出 namespace。
   - CRI-O：`/var/run/crio/crio.sock`、`/etc/crictl.yaml` 的 `runtime-endpoint`。
-  - Apple `container`：`PATH` 上有 `container`，且 `container system status` 回報服務在跑。
   - 開啟時、按 `C` 時、切到 Contexts 種類時重新偵測。
 - [ ] **連線狀態**：已連上／沒在跑（附怎麼啟動）／權限不足（附解法：sudo 或加群組）／連不上。不能只顯示一片空白。
 - [ ] **手動新增**：Contexts 種類裡 `[A]dd`（也在 Space 選單），表單照 sshu 新增 host 的操作；欄位 Name、Runtime（docker／podman／containerd／CRI-O）、Address（`unix://`、`ssh://`、`tcp://`）、Namespace（containerd 才有）；`[Test]` 先連一次再存；存進 boxu 的 `config.yaml`。Apple `container` 沒有 socket，只能自動偵測。
@@ -184,7 +182,6 @@
 - **後端**：沒有伺服器。每個 context 各自連到它的引擎：
   - Docker、Podman：各自的 API client（Podman 讀 pod 要用 libpod API）；ssh 的 context 各開一條 ssh 連線。
   - containerd、CRI-O：gRPC。
-  - Apple `container`：XPC，或 `container` CLI 的 JSON 輸出。
   - 需要互動的（進 shell、`docker compose` 指令）呼叫 CLI，加 `--context`；終端機用 terminu-go 的 `Terminal`。
 - **資料庫**：不用。
   - `config.yaml`：手動加的 context。
@@ -194,7 +191,7 @@
 ## 架構概述
 
 - **Context 層**：偵測與手動設定 → 每個勾選的 context 一條連線 → 各自的事件串流（或定時重讀） → 用引擎 ID 去重 → 合成每個種類的清單。
-- **Runtime 轉接層**：五種 runtime 各一層，對外是同一組物件（container、group、image、network、volume）。不支援的種類回報「沒有」，讓畫面決定變暗並說明。
+- **Runtime 轉接層**：四種 runtime 各一層，對外是同一組物件（container、group、image、network、volume）。不支援的種類回報「沒有」，讓畫面決定變暗並說明。
 - **Browse**：[1] Kinds → [2] 清單 → [3] info／relatives／log。relatives 由轉接層的對應關係算出（container ↔ network、volume、image、group）。
 - **Monitor**：pin 清單（context ＋ 名字，存在 `state.yaml`）→ 跟正在跑的 container 對上 → 分頁的 grid，每格一條 log 串流。
 - **操作**：Space 選單 → 轉接層（或 CLI）執行；CRI-O 和 `k8s.io` 只開放唯讀操作。
@@ -203,7 +200,7 @@
 
 ### 代價
 
-- 五種 runtime 要各寫一層轉接，模型也不一樣（compose、pod、namespace），工作量最大。
+- 四種 runtime 要各寫一層轉接，模型也不一樣（compose、pod、namespace），工作量最大。
 - containerd、CRI-O 的 socket 預設只有 root 能連，很多人第一次會看到「權限不足」。
 - 勾很多 context（尤其 ssh 遠端）時，連線數和事件串流跟著變多。
 - Monitor 的格子在 60 欄時每格只有約 30 欄。

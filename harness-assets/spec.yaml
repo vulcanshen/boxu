@@ -1,4 +1,4 @@
-id: 2
+id: 3
 from: 0
 to: v1.3.6
 tasks:
@@ -233,7 +233,6 @@ tasks:
       - 表單：Name（text）、Runtime（radio：docker／podman／containerd／cri-o）、Address（text，上下式：unix://、ssh://、tcp://）、Namespace（text，只有 containerd 啟用，其他停用）；按鈕 Test（留在表單上，連一次說誰回答）、Save
       - 刪掉手動加的 context 時也從勾選裡拿掉；引擎裡的東西不動，confirm 寫明
       - 新增後 cursor 移到新的那一列（tdp K3）；存進 ~/.boxu/contexts.yaml
-      - Apple container 沒有 socket，只能自動偵測
   - id: 30
     spec: 1
     request: CRI-O 和 containerd 的 k8s.io 只能看、不能改：只提供 log、info、relatives、進 shell
@@ -251,7 +250,8 @@ tasks:
       - 跑 CLI 的地方（shell、compose）用位址，不用 connection 的名字（`podman --url <位址> --identity <key>`）：在 boxu 手動加的 context 不是 podman 認得的 connection
       - pod 的 infra container 照樣列在 Containers 與 pod 裡（podman ps 也列）；Podman 自己的 network（podman）不能刪
   - id: 32
-    spec: 1
+    spec: 3
+    canceled: "user 2026-11-26：先不支援 Apple container（「那個感覺還在混亂中」）"
     request: "Apple container runtime（macOS 26 以上）：PATH 上有 container 且 container system status 回報服務在跑；有 network、volume，沒有群組"
     tdp: [tdp P5]
     remark:

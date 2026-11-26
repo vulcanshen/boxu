@@ -16,7 +16,6 @@ import (
 var runtimeGlyphs = map[box.Runtime]string{
 	box.Docker:     "\U000F0868", // nf-md-docker
 	box.Podman:     "\U000F01A7", // nf-md-cube_outline
-	box.Apple:      "\U000F0035", // nf-md-apple
 	box.Containerd: "\U000F01A7",
 	box.CRIO:       "\U000F01A7",
 }

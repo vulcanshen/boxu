@@ -18,7 +18,6 @@ type Runtime string
 const (
 	Docker     Runtime = "docker"
 	Podman     Runtime = "podman"
-	Apple      Runtime = "container"
 	Containerd Runtime = "containerd"
 	CRIO       Runtime = "cri-o"
 )
@@ -28,7 +27,7 @@ const (
 type Context struct {
 	Name      string
 	Runtime   Runtime
-	Address   string // unix://, tcp://, ssh://; "" for Apple container, which has no socket
+	Address   string // unix://, tcp://, ssh://
 	Namespace string // containerd only
 	Manual    bool   // added by the user in boxu, not found on the machine
 	Identity  string // the ssh key of a Podman connection that has one
@@ -110,8 +109,6 @@ func (r Runtime) Features() Features {
 		return Features{Compose: true, Networks: true, Volumes: true}
 	case Podman:
 		return Features{Compose: true, Pods: true, Networks: true, Volumes: true}
-	case Apple:
-		return Features{Networks: true, Volumes: true}
 	case Containerd:
 		return Features{Compose: true, Networks: true, Volumes: true}
 	case CRIO:

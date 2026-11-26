@@ -143,7 +143,6 @@ func TestShellCommand(t *testing.T) {
 		"nerdctl --address /run/c.sock --namespace buildkit exec -it c1 sh":                                     {Name: "buildkit", Runtime: box.Containerd, Address: "unix:///run/c.sock", Namespace: "buildkit"},
 		"crictl --runtime-endpoint unix:///run/crio.sock exec -it c1 sh":                                        {Name: "crio", Runtime: box.CRIO, Address: "unix:///run/crio.sock"},
 		"ssh -o BatchMode=yes -o ConnectTimeout=10 -t -- root@box nerdctl --address /run/c.sock exec -it c1 sh": {Name: "far", Runtime: box.Containerd, Address: "ssh://root@box/run/c.sock"},
-		"container exec -it c1 sh":                                                                              {Name: "apple", Runtime: box.Apple},
 		"docker --context default exec -it c1 sh -c c":                                                          {Name: "default", Runtime: box.Docker},
 	} {
 		got := strings.Join(shellCommand(ctx, "c1"), " ")

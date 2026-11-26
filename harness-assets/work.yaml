@@ -258,7 +258,7 @@ tasks:
     spec: 1
     implementation: |
       [2] 的 item operation [S]hell（Containers；沒在跑的停用；Action.Clear，從 menu 來的把 menu 收掉）：開 terminal popup（tgo Terminal，Interactive、Ends），標題 SHELL: <name>，hint Alt-Esc:exit Alt-v:select PgUp:history
-      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --url <位址> [--identity <key>]、nerdctl --address <socket> [--namespace <ns>]、crictl --runtime-endpoint unix://<socket>、container；containerd 與 CRI-O 的位址是 ssh:// 時整個指令用 ssh -t 到那台跑）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
+      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --url <位址> [--identity <key>]、nerdctl --address <socket> [--namespace <ns>]、crictl --runtime-endpoint unix://<socket>；containerd 與 CRI-O 的位址是 ssh:// 時整個指令用 ssh -t 到那台跑）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
       CLI 不在 PATH 上：不開 popup，Error toast「Cannot open a shell in <name>: docker is not on PATH」
       開的時候 App Log 記「Opened a shell in <name>」
     test:
@@ -415,7 +415,7 @@ tasks:
       [x] Delete 先問：DELETE: <name>，「boxu forgets it. What its engine holds stays.」「Delete context <name>?」；Enter 後從 contexts.yaml 與勾選（state.yaml）拿掉，toast「Deleted context <name>」
       [T]est connection：在背景連一次，位置列寫 Testing <name>…；Success toast「<name> answers: docker 29.8.2」或 Error toast「Cannot connect to <name>: <原因>」
       啟動時讀 contexts.yaml：讀不了 App.MoveAside；沒有名字、沒有位址、runtime 不認得、同名重複的那幾筆先 KeepAside 再拿掉重寫，收成 MisfitNotice；機器上已經有同 runtime 同名的 context 時用機器上的
-      docker、podman、containerd、cri-o 的都連得上；Apple container 還沒接（task 32），它也不能手動加
+      docker、podman、containerd、cri-o 的都連得上
     test:
       - TestAddContext
       - TestEditAndDeleteContext
@@ -470,3 +470,6 @@ tasks:
       - TestDetect
       - TestArgv
       - TestReadOnlyContext
+  - id: 32
+    spec: 3
+    canceled: true

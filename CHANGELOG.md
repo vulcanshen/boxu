@@ -2,7 +2,7 @@
 
 Each release names the version of terminu design (tdp) it follows.
 
-## Unreleased
+## v0.1.0 — tdp v1.3.8
 
 - The first screens: Browse, with the kinds, the list of the kind under the cursor and its details, and Monitor.
 - Docker: boxu finds its contexts, connects to the checked ones (`C`), lists their compose projects, containers, images,

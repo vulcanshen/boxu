@@ -36,7 +36,7 @@ tasks:
     spec: 1
     implementation: |
       App.Splash = terminu.NewSplash(icon, "boxu", version.Display(), "Every container runtime in one place")；V 打開、任何鍵關掉、不揭露都是 lib 的
-      docs/icon.svg 是正本：U 框照 tdp 的 principle/icon.svg，金色的字照註解的順序 B、O、X（O 是一個框，B 與 X 在框裡）
+      docs/icon.svg 是正本：U 框照 tdp 的 principle/icon.svg，金色的字照註解的順序 B、O、X，由上到下一個字一列；用 kamonu 產生（~/.kamonu/data/svg/boxu.svg）
       internal/ui/icon.svg 是 go:embed 用的副本，測試比對兩個檔的 bytes
     test:
       - TestSplash

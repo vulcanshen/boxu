@@ -326,3 +326,80 @@ tasks:
       目前用測試的假引擎驗；CRI-O 與 containerd 的連線在 task 33、34
     test:
       - TestReadOnlyContext
+  - id: 35
+    spec: 1
+    implementation: |
+      Monitor 畫面一個 panel：[1] LOGS，Panel.Stream，內容是 app 自己畫的 grid（實作 terminu.Body）
+      格子＝pins.yaml 裡、container 正在跑、context 有勾也連上的那幾筆，照 pin 的順序；每次清單重讀就重算：container 結束那一格拿掉、後面的往前補，同名的再跑起來（ID 不同也算）回到它的 pin 的位置
+      一頁最多 4 格：1 格佔滿、2 格左右各半、3 格上排 2 下排 1、4 格 2×2；畫的是 focus 那一格所在的那一頁
+      每格自己畫框：上框寫 container 名稱（勾了不只一個 context 時是 <context>/<名稱>），不寫 [N]；有 focus 的那一格粗線 Blue、名稱加粗，其他細線 Surface2；框裡是那個 container 的 log 最後幾列（terminu.Reading 畫，太長截掉），先最後 200 行、之後跟著，最多留 2000 行
+      h|l、j|k（與方向鍵）由 grid 的 Key 收：在同一頁裡往那個方向的格子移；在最右欄按 l 到下一頁第一格，在最左欄按 h 到上一頁最後一格，過了頭尾繞回；j|k 不繞
+      數字鍵：畫面只有一個 panel，1 就是已經 focus 的 panel、其他號碼沒有 panel，都不作用
+      有兩頁以上時，[1] LOGS 框的右上角寫 page <N> of <M>（Panel.FrameStatus）
+      hint：Enter:view z:zoom；key reference 的移動鍵列 h|l、j|k
+    test:
+      - TestMonitorGrid
+      - TestMonitorPages
+      - TestMonitorFollowsContainers
+      - TestFirstLaunch
+  - id: 36
+    spec: 1
+    implementation: |
+      Browse [2] 的 item operation [p]in to monitor（Containers；已經 pin 的停用）：把（context 的 key、container 名稱）加到 pins 的最後，寫 ~/.boxu/pins.yaml（BOXU__DATA 覆寫），Success toast「Pinned <name> to the Monitor」
+      [p]in all to monitor（Compose、Pods）：把那一組正在跑、還沒 pin 的 container 都加進去，Success toast「Pinned 2 containers of <name> to the Monitor」；沒有新的可以 pin 時 Info toast「Nothing new to pin: <name> is on the Monitor already」
+      pins.yaml：pins 是一份有順序的清單，每筆 context 與 name；啟動時讀，沒勾或連不上的 context 的 pin 留在檔裡、不顯示
+      讀不了：App.MoveAside；沒有 context 或 name、或重複的那幾筆：先 KeepAside 備份、把那幾筆拿掉重寫，收成 MisfitNotice
+      寫不進去：Error toast「pins.yaml could not be written: <原因>」
+    test:
+      - TestPinToMonitor
+      - TestPinAll
+      - TestPinsThatDoNotFit
+      - TestPins
+  - id: 37
+    spec: 1
+    implementation: |
+      Monitor 的 panel operation [P]age（熱鍵 P；沒有格子時不出現，只有一頁時停用）：開 menu（標題 PAGE），一列一頁「[N] Page N」、說明寫那一頁第一格的名稱（from <name>），最多 9 頁；按數字或 Enter 換到那一頁第一格，menu 留著（Action.Stay），Esc 關掉
+      平常（menu 沒開）數字鍵不換頁
+      頁碼：有兩頁以上時寫在 [1] LOGS 框的右上角，page <N> of <M>
+      暫時的做法：idea.md 要的是 panel 的模式與分隔線右邊的頁碼，terminu-go v1.3.8 做不出來（spec 的 remark）
+    test:
+      - TestPageMode
+      - TestMonitorPages
+  - id: 38
+    spec: 1
+    implementation: |
+      Monitor 的 item operation [Enter] View（hint Enter:view）：把 focus 那一格的 log 開成 viewer（標題 LOG — <名稱>，有行號，打開時在結尾）；捲動、/ 搜尋與 n|N、v 選取 y 複製、Esc 一層一層退都是 viewer 的
+      viewer 開著時那一格新的行照樣在收，並用 App.ReadAgain 接進 viewer；關掉後格子照樣跟著最新的
+    test:
+      - TestMonitorViewAndZoom
+  - id: 39
+    spec: 1
+    implementation: |
+      Monitor 的 item operation [z]oom（熱鍵 z，hint z:zoom；在這個 panel 上蓋過 global 的 z）：只畫 focus 那一格、佔滿整個 panel；h|l、j|k 換到下一格、上一格（也是放大的）；再按一次 z 回到一頁四格
+    test:
+      - TestMonitorViewAndZoom
+  - id: 40
+    spec: 1
+    implementation: |
+      Monitor 的 item operation [D]rag（熱鍵 D；只有一格時停用）：進入 app 自己的模式 Drag（Panel.EnterMode，Pause），框上寫 Drag、外框換成模式色，拿著的那一格的框是 Yellow
+      模式的鍵：h、l（與 ←、→）把拿著的那一格在順序裡往前、往後移一格，過了一頁的最後一格就到下一頁，最後一格再往後回到第一格；j、k（與 ↓、↑）移兩格，也就是同一頁的下一列、上一列，沒有那一列時不動；畫面跟著拿著的那一格換頁
+      Enter（footer Enter:drop）：放下，把新的順序寫進 pins.yaml，離開模式
+      Esc（footer Esc:cancel）：pins 換回進入模式前的順序，focus 留在那一格上，離開模式
+      模式的 Space menu 與 ? 由 lib 照模式的鍵列出
+    test:
+      - TestDragMode
+  - id: 41
+    spec: 1
+    implementation: |
+      Monitor 的 item operation [m]ove to start（已經是第一格時停用）：focus 那一格移到全部格子的第一個，其他往後退一格，寫 pins.yaml，Success toast「Moved <name> to the start」；focus 留在原本的位置（落到補上來的那一格）
+      Un[p]in：把那一格的 pin 從 pins.yaml 拿掉，Success toast「Unpinned <name>」，後面的格子往前補
+      兩個都在 Space menu 的 ITEM OPERATION
+    test:
+      - TestMoveToStartAndUnpin
+  - id: 42
+    spec: 1
+    implementation: |
+      Monitor 沒有格子時（沒有 pin，或 pin 的 container 都沒在跑）：panel 中間照空狀態寫「Nothing pinned」與「Press [B] for Browse, then [p] on a container to pin it here」；Space menu 沒有 item operation
+    test:
+      - TestPinToMonitor
+      - TestScreens

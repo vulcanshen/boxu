@@ -273,12 +273,20 @@ tasks:
           跟 tdp 對不上的地方：格子不寫 [N]、數字鍵不作用（tdp K1）；hjkl 在格子之間移 focus、在邊上翻頁（tdp K2、K12）。
           交給 terminu session 問過 user：照 idea.md 做，tdp 不改、不開缺口；review 時這幾條在 Monitor 對不上是定好的，不是漏做
         issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
+      - note: |
+          terminu-go v1.3.8 拿得到 focus 的 panel 一定有 [N]，沒辦法照 idea.md 的圖讓格子直接貼著分隔線。暫時的做法：Monitor 整個畫面
+          是一個 panel（[1] LOGS），格子是它裡面 app 自己畫的內容（tdp panel.16），每格自己畫框、只寫 container 名稱；hjkl 由這個
+          panel 的內容收；畫面只有一個 panel，數字鍵自然不作用。代價是格子外面多一圈框。要不要開 tgo 的 API 已請 terminu session 問 user
+        issue: terminu session（2026-11-26，tgo：沒有 [N]、拿得到 focus 的 panel）
+      - 格子的框：有 focus 的那一格是粗線 Blue、名稱加粗，其他細線 Surface2（tdp L5：不只靠顏色）；勾了不只一個 context 時名稱前面加 context
+      - 格子裡是 log 的最後幾列，一行太長就截掉（細看用 z 或 Enter）；串流內容不變暗（tdp T2）
   - id: 36
     spec: 1
     request: Containers 的 Pin to monitor、Compose 與 Pods 的 Pin all to monitor（把那一組正在跑的全部 pin）；pin 認 context＋名字、不認 container ID（compose 重建後同名的回到原位）；pin 和順序在重開 app 後還在，每個 context 各記一份
     tdp: [tdp E3, tdp P5]
     remark:
-      - 存在 ~/.boxu/pins.yaml（資料，tdp E3 舉的例：kbu 的釘選），每個 context 一份有順序的名字清單
+      - "存在 ~/.boxu/pins.yaml（資料，tdp E3 舉的例：kbu 的釘選）：一份有順序的清單，每筆是 context 的 key 加 container 名稱。idea.md 寫「每個 context 各記一份」，改成一份是為了 Move to start 真的能到第一頁第一格；沒勾的 context 的 pin 留在檔裡、不顯示，目的（重開還在、認 context＋名字）一樣"
+      - "Browse 的 `[p]in to monitor`（container；已經 pin 的停用）、`[p]in all to monitor`（compose project、pod：把它正在跑的 container 都 pin）"
       - pin 指到 app 外面的東西：context 不在或 container 不在時留著（同名的再跑起來要回到原位），不警告
   - id: 37
     spec: 1
@@ -289,19 +297,24 @@ tasks:
           跟 tdp 對不上：app 自己的模式只給元件做不到的事（tdp K11）；chip 列下面的分隔線只有進度條（tdp screen.3），沒有放頁碼的位置。
           交給 terminu session 問過 user：照 idea.md 做（user 的原話叫它 Page mode），tdp 不改、不開缺口
         issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
+      - note: |
+          terminu-go v1.3.8 做不出兩處：(1) 模式裡的數字鍵 lib 先拿去跳 panel，模式的鍵收不到；(2) chip 列下面的分隔線是 lib 畫的，
+          app 放不了頁碼。暫時的做法：[P]age 開一個 menu（popup 裡數字是自由的，tdp K1），一列一頁、熱鍵是頁碼，選了不關、Esc 才關；
+          頁碼寫在 [1] LOGS 框的右上角（tdp panel.1 的 app 自己的狀態），例 page 2 of 3。程式裡標 TODO(tgo)
+        issue: terminu session（2026-11-26，tgo：模式收數字鍵、分隔線右邊的位置）
   - id: 38
     spec: 1
     request: "Monitor 的格子上按 Enter 才能捲動：j|k、u|d、gg|G，/ 搜尋、n|N，v 選取、y 複製，Esc 一次退一層；期間新的 log 照樣在收，離開後回到跟著最新的"
     tdp: [tdp K3, tdp note, tdp K11, tdp F1]
     remark:
       - idea.md 的「View mode」做的事就是 tdp 的 viewer（捲動、/ 搜尋、v 選取、y 複製、Esc 一層一層退）：Enter 打開那一格 log 的 viewer（tdp K3：內容區的 Enter），不另外做 app 自己的模式（tdp K11：元件做得到的用元件）
-      - viewer 開著時新的 log 用 App.ReadAgain 接上去（選取模式裡不跟）
+      - viewer 開著時新的 log 用 App.ReadAgain 接上去（選取模式裡不跟）；打開時在結尾
   - id: 39
     spec: 1
     request: Monitor 上 z 放大一格，再按一次還原
     tdp: [tdp screen.6]
     remark:
-      - 同 task 16 的 [z]oom
+      - "Monitor 的 `[z]oom` 是這個 panel 自己的動作（蓋過 global 的 z）：只畫 focus 那一格、佔滿整個 panel，hjkl 照樣換格，再按一次回到一頁四格"
   - id: 40
     spec: 1
     request: "Monitor 的 Drag mode：D 拿起焦點那一格，hjkl 搬動，推到邊再按就跨頁；Enter 放下、Esc 放回原位"
@@ -311,13 +324,14 @@ tasks:
           tdp 的 Drag 是清單上的一維搬動（tdp panel.8）；二維 grid 的 Drag tdp 沒寫。
           交給 terminu session 問過 user：照 idea.md 做，tdp 不改、不開缺口
         issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
+      - "app 自己的模式 Drag（Panel.EnterMode）：拿著的那一格框換成模式色 Yellow；h|l 往前、往後一格（照順序，過了一頁的最後一格就到下一頁，最後一格再往後回到第一格），j|k 上下一列；Enter 放下並寫 pins.yaml，Esc 放回原位"
   - id: 41
     spec: 1
     request: "Monitor 的 Space 選單：Move to start（丟到第一頁第一格，其他往後退一格，焦點不跟過去）、unpin"
     tdp: [tdp M2, tdp M3, tdp M5, tdp P3, tdp toast]
     remark:
       - "`[m]ove to start`、`un[p]in`（還能再 pin 回來，不是刪除，不用 x：tdp K13）"
-      - 做法跟著 task 35 的答案
+      - Move to start 之後 focus 留在原本的位置（不跟過去），可以連丟好幾個
   - id: 42
     spec: 1
     request: Monitor 沒有 pin 時：一句說明，告訴使用者到 Browse 的 container 上按 Space → Pin to monitor

@@ -61,6 +61,9 @@ type boxu struct {
 	queued   []tea.Cmd // commands for the running handler to return
 	working  []string  // what boxu is doing in the background now, the newest last
 
+	pins []store.Pin // the containers pinned to the Monitor, in their order
+	grid *grid       // the Monitor's content
+
 	pKinds, pList, pDetail *terminu.Panel
 	pMonitor               *terminu.Panel
 
@@ -77,6 +80,7 @@ func New() *terminu.App { return newBoxu(realWorld()).a }
 
 func newBoxu(w World) *boxu {
 	b := &boxu{a: terminu.New("boxu"), w: w, conns: map[string]*conn{}}
+	b.grid = &grid{b: b}
 	b.a.Splash = splash()
 	b.a.QuitDesc = "leave boxu"
 	b.readFiles()
@@ -130,8 +134,7 @@ func newBoxu(w World) *boxu {
 	b.browse = b.a.AddScreen(&terminu.Screen{Name: "Browse", Key: "B", Desc: "everything, kind by kind",
 		Panels: []*terminu.Panel{b.pKinds, b.pList, b.pDetail}, Layout: browseLayout, NarrowBelow: 60})
 
-	b.pMonitor = &terminu.Panel{Label: "Logs", Body: &terminu.Pager{EmptyFact: "Nothing pinned",
-		EmptyHint: "Press [B] for Browse, then pin a container to follow its log here"}}
+	b.pMonitor = &terminu.Panel{Label: "Logs", Body: b.grid, Stream: true, Actions: b.monitorActions()}
 	b.monitor = b.a.AddScreen(&terminu.Screen{Name: "Monitor", Key: "M", Desc: "the logs of pinned containers",
 		Panels: []*terminu.Panel{b.pMonitor}})
 
@@ -177,6 +180,26 @@ func (b *boxu) readFiles() {
 		b.unreadable = append(b.unreadable, unreadable{path, err})
 	}
 	b.state = state
+
+	// The pins: an entry that does not fit (no name, there twice) is taken
+	// out of the file, the file as it was kept aside.
+	path = b.w.Dirs.PinsFile()
+	pins, misfits, err := store.ReadPins(path)
+	if err != nil {
+		b.unreadable = append(b.unreadable, unreadable{path, err})
+	}
+	b.pins = pins
+	if len(misfits) > 0 {
+		copied, err := terminu.KeepAside(path)
+		if err == nil {
+			err = store.WritePins(path, pins)
+		}
+		if err != nil {
+			b.notices = append(b.notices, terminu.Notice{Kind: terminu.Error, Text: err.Error()})
+			copied = ""
+		}
+		b.notices = append(b.notices, terminu.MisfitNotice(path, copied, misfits...))
+	}
 }
 
 // start runs as the program starts: it asks about each file that could not

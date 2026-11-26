@@ -484,10 +484,16 @@ func (b *boxu) followLog(it item) tea.Cmd {
 	gen, engine, id := b.logGen, it.c.engine, it.ct.ID
 	ctx, cancel := context.WithCancel(context.Background())
 	b.logStop = cancel
+	return waitLog(gen, streamLog(ctx, engine, id, logTail))
+}
+
+// streamLog sends a container's log a line at a time, from its last tail
+// lines on, until ctx is done or the log ends; then it closes the channel.
+func streamLog(ctx context.Context, engine box.Engine, id string, tail int) <-chan string {
 	ch := make(chan string, 512)
 	go func() {
 		defer close(ch)
-		r, err := engine.Logs(ctx, id, logTail)
+		r, err := engine.Logs(ctx, id, tail)
 		if err != nil {
 			select {
 			case ch <- "\x1b[38;2;243;139;168mCannot read the log: " + box.AsProblem(err).Why + "\x1b[39m":
@@ -506,7 +512,7 @@ func (b *boxu) followLog(it item) tea.Cmd {
 			}
 		}
 	}()
-	return waitLog(gen, ch)
+	return ch
 }
 
 // waitLog waits for the log's next lines and takes all that are there.

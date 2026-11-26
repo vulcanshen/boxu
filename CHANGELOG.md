@@ -11,4 +11,6 @@ Each release names the version of terminu design (tdp) it follows.
   container's log; `Enter` on a compose project goes into its containers; `z` zooms the focused panel.
 - Actions: start, stop, restart and delete a container, a shell in it, its port in the browser; compose up, down,
   restart and pull; pull and delete an image; delete a network or a volume nothing uses; prune what nothing uses.
+- Monitor: the logs of the pinned containers, four to a page; `p` pins a container, or all of a compose project's; move
+  among the logs with `h|l` and `j|k`, zoom one, open it, drag it, move it to the start.
 - `boxu version`, `boxu help`, `boxu update` and `boxu iconwidth`.

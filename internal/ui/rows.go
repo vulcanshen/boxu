@@ -295,6 +295,7 @@ func (b *boxu) rebuild() {
 	b.kinds.SetRows(kindRows)
 	b.showKind(b.kind)
 	b.showDetail()
+	b.grid.sync()
 }
 
 // sortAge is a row's sort values with its last cell, an age, as the time it

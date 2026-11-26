@@ -10,7 +10,7 @@
 boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
 volumes, from every context you check, in the same lists. It finds Docker's contexts by itself (Docker Desktop,
 OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It is being
-built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next, and so does the Monitor screen.
+built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next.
 
 ![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
 
@@ -26,6 +26,9 @@ built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come 
 - **Act on what you see**: start, stop, restart and delete containers, open a shell in one or its published port in
   the browser; bring a compose project up or down, restart it, pull its images; pull and delete images; delete or
   prune what nothing uses. Whatever removes something asks first.
+- **Monitor: several logs on one screen**: pin containers (or all of a compose project's) and their logs are side by
+  side, four to a page, each following its newest line. A container that ends leaves its place; made again under the
+  same name, it is back. The pins and their order are kept.
 - **Several contexts at once**: `C` checks which contexts to show; with more than one, every list says which context a
   row is from, and an engine two contexts point at is listed once.
 - **What is in use**: images, networks and volumes say how many containers use them; the ones nobody uses are dimmed.
@@ -105,7 +108,7 @@ curl -fsSL https://raw.githubusercontent.com/vulcanshen/boxu/main/uninstall.sh |
 2. Press `j` and `k` to go through the kinds; the list beside them follows.
 3. Press `Enter` or `Tab` to go over to the list, `/` to filter it, `Space` to see what you can do there.
 4. Press `C` to check which contexts to show.
-5. Press `M` for the Monitor screen, `B` to come back.
+5. Press `p` on a container to pin it, then `M` for the Monitor screen to follow its log; `B` comes back.
 6. Press `q` to quit.
 
 ## Usage
@@ -147,8 +150,21 @@ boxu's own:
 | `P` | images | Pull the image again |
 | `x` | the list | Delete, after asking; on a compose project, take it down (`X` takes its volumes too) |
 | `X` | images, networks, volumes | Prune: delete every image with no tag, every network or volume nothing uses, after asking |
+| `p` | containers, compose projects, pods | Pin to the Monitor: the container, or every running container of the group |
 | `Enter` | the list | On a compose project or a pod, go into its containers (`Esc` comes back out); on anything else, go to its details |
 | `Enter` | the details | On the info and the log, open them to scroll, search (`/`) and copy (`v`, `y`); on a relative, go to it (`Esc` goes back) |
+
+On the Monitor screen:
+
+| Key | What it does |
+|---|---|
+| `h\|l`, `j\|k` | The log on the left, on the right, below, above; past the page's edge `l` turns to the next page, `h` to the one before |
+| `Enter` | Open the log to scroll, search (`/`) and copy (`v`, `y`); it goes on following |
+| `z` | Zoom: this log alone; again for the page |
+| `P` | The pages, by number |
+| `D` | Drag: hold this log, move it with `h\|l` and `j\|k`, `Enter` drops it, `Esc` puts it back |
+| `m` | Move this log to the start |
+| `p` | Unpin it |
 
 ## Settings and data
 
@@ -162,7 +178,8 @@ boxu's own:
   (default `4`): how many cells a tab in a log is drawn as.
 - `state.yaml` keeps the contexts you checked and where you moved the lines between panels. Delete it and boxu is
   back to its defaults.
-- The data directory is for what you write for boxu; nothing is kept there yet.
+- The data directory holds what you chose for boxu: `pins.yaml`, the containers pinned to the Monitor, by context and
+  name, in your order.
 
 A file boxu cannot read is never overwritten: boxu asks to move it aside to `.bak` first.
 
@@ -171,7 +188,8 @@ A file boxu cannot read is never overwritten: boxu asks to move it aside to `.ba
 - boxu is being built: only Docker engines for now.
 - A shell in a container, the browser and the compose actions run the engine's own client (`docker`), which must be on
   `PATH`; bringing a compose project up or pulling its images also needs its compose file where it was.
-- The Monitor screen is still empty.
+- The Monitor shows at most four logs a page, and a long log line is cut at the cell's edge: zoom (`z`) or open
+  it (`Enter`) to read it whole.
 - macOS and Linux only (WSL too); there is no Windows build.
 
 ## Links

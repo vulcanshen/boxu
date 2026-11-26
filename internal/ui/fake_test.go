@@ -48,10 +48,19 @@ func (f *fakeEngine) Snapshot(context.Context) (box.Snapshot, error) {
 
 func (f *fakeEngine) Events(context.Context) (<-chan struct{}, error) { return nil, nil }
 
-func (f *fakeEngine) Logs(_ context.Context, id string, _ int) (io.ReadCloser, error) {
+// Logs gives the container's log and then stays open, as a running
+// container's does, until ctx is done.
+func (f *fakeEngine) Logs(ctx context.Context, id string, _ int) (io.ReadCloser, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
-	return io.NopCloser(strings.NewReader(f.logs[id])), nil
+	text := f.logs[id]
+	f.mu.Unlock()
+	r, w := io.Pipe()
+	go func() {
+		io.WriteString(w, text)
+		<-ctx.Done()
+		w.Close()
+	}()
+	return r, nil
 }
 
 func (f *fakeEngine) Usage(context.Context) (box.Usage, error) {

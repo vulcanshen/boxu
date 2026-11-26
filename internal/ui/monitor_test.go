@@ -1,0 +1,341 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/vulcanshen/boxu/internal/box"
+	"github.com/vulcanshen/terminu-go/tdptest"
+)
+
+// fleet is one context with n running containers, svc-1 … svc-n, each with a
+// line of log of its own, the first pins of them pinned.
+func fleet(t *testing.T, n, pins int) *fakeWorld {
+	t.Helper()
+	f := &fakeWorld{dir: t.TempDir(),
+		contexts: []box.Context{{Name: "orbstack", Runtime: box.Docker, Address: "unix:///run/orbstack.sock"}},
+		engines:  map[string]*fakeEngine{"docker/orbstack": {info: box.Info{ID: "e"}, logs: map[string]string{}}},
+	}
+	e := f.engines["docker/orbstack"]
+	var file strings.Builder
+	file.WriteString("pins:\n")
+	for i := 1; i <= n; i++ {
+		id, name := fmt.Sprintf("c%d", i), fmt.Sprintf("svc-%d", i)
+		e.snap.Containers = append(e.snap.Containers, box.Container{ID: id, Name: name, Image: "svc:1", State: "running"})
+		e.logs[id] = "hello from " + name + "\n"
+		if i <= pins {
+			file.WriteString("  - {context: docker/orbstack, name: " + name + "}\n")
+		}
+	}
+	if pins > 0 {
+		writeFile(t, f.pinsFile(), file.String())
+	}
+	return f
+}
+
+func (f *fakeWorld) pinsFile() string { return f.dir + "/data/pins.yaml" }
+
+// monitor starts boxu on the fleet and goes to the Monitor.
+func monitor(t *testing.T, f *fakeWorld, w, h int) *tdptest.Driver {
+	t.Helper()
+	_, d := startBoxu(t, f, w, h, "svc-1")
+	d.Press("M")
+	return d
+}
+
+// at is where text is on the screen: its row and its column, -1 when it is
+// not there.
+func at(d *tdptest.Driver, text string) (row, col int) {
+	for i, r := range d.Screen() {
+		if c := strings.Index(r, text); c >= 0 {
+			return i, len([]rune(r[:c]))
+		}
+	}
+	return -1, -1
+}
+
+// p on a container pins it: its log is on the Monitor, pins.yaml has it by
+// context and name, and the next start has it too. Pinned, it cannot be
+// pinned again.
+func TestPinToMonitor(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		f := fleet(t, 3, 0)
+		_, d := startBoxu(t, f, 100, 36, "svc-1")
+		d.Press("M")
+		if !d.Has("Nothing pinned") || !d.Has("Press [B] for Browse, then [p] on a container to pin it here") {
+			t.Fatal("the Monitor with nothing pinned does not say what to do")
+		}
+		d.Press("B", "Enter", "j", "Space")
+		if !d.Has("[p]in to monitor") {
+			t.Fatal("the Space menu of a container leaves out the pin")
+		}
+		d.Press("p")
+		if !d.Has("Pinned svc-2 to the Monitor") {
+			t.Fatal("no toast for the pin")
+		}
+		if got := readFile(t, f.pinsFile()); !strings.Contains(got, "context: docker/orbstack") || !strings.Contains(got, "name: svc-2") {
+			t.Errorf("pins.yaml is %q", got)
+		}
+		d.Press("p")
+		d.Advance(time.Second)
+		if strings.Count(readFile(t, f.pinsFile()), "svc-2") != 1 {
+			t.Error("a pinned container was pinned again")
+		}
+		d.Press("M")
+		waitFor(t, d, "hello from svc-2")
+		if d.Has("hello from svc-1") || !d.Has(" svc-2 ") {
+			t.Error("the Monitor does not show the pinned container alone")
+		}
+
+		_, again := startBoxu(t, f, 100, 36, "svc-1")
+		again.Press("M")
+		waitFor(t, again, "hello from svc-2")
+	})
+}
+
+// p on a compose project pins its running containers.
+func TestPinAll(t *testing.T) {
+	f := shop(t.TempDir())
+	_, d := startBoxu(t, f, 110, 36, "shop-web-1")
+	d.Press("g", "g", "Enter", "Space")
+	if !d.Has("[p]in all to monitor") {
+		t.Fatal("the Space menu of a project leaves out Pin all")
+	}
+	d.Press("p")
+	if !d.Has("Pinned 2 containers of shop to the Monitor") {
+		t.Fatal("no toast for the pins")
+	}
+	d.Press("M")
+	if !d.Has(" shop-db-1 ") || !d.Has(" shop-web-1 ") {
+		t.Error("the project's running containers are not on the Monitor")
+	}
+	d.Press("B", "p")
+	if !d.Has("Nothing new to pin") {
+		t.Error("pinning the project again does not say there is nothing new")
+	}
+}
+
+// The grid: one cell fills the page, two are side by side, three are two
+// over one, four are two by two; each has the container's name on its frame
+// and no [N].
+func TestMonitorGrid(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		for n := 1; n <= 4; n++ {
+			d := monitor(t, fleet(t, 4, n), 100, 36)
+			waitFor(t, d, fmt.Sprintf("hello from svc-%d", n))
+			r1, c1 := at(d, " svc-1 ")
+			if r1 != 3 || c1 > 3 {
+				t.Fatalf("%d cells: svc-1 is at row %d, column %d", n, r1, c1)
+			}
+			if n >= 2 {
+				if r, c := at(d, " svc-2 "); r != r1 || c < 40 {
+					t.Errorf("%d cells: svc-2 is at row %d, column %d: not beside svc-1", n, r, c)
+				}
+			}
+			if n >= 3 {
+				if r, c := at(d, " svc-3 "); r <= r1+5 || c != c1 {
+					t.Errorf("%d cells: svc-3 is at row %d, column %d: not under svc-1", n, r, c)
+				}
+			}
+			if n == 4 {
+				r3, _ := at(d, " svc-3 ")
+				if r, c := at(d, " svc-4 "); r != r3 || c < 40 {
+					t.Errorf("4 cells: svc-4 is at row %d, column %d: not beside svc-3", r, c)
+				}
+			}
+			if d.Has("[2]") || d.Has(fmt.Sprintf(" svc-%d ", n+1)) {
+				t.Errorf("%d cells: a cell has a number, or one too many is there", n)
+			}
+		}
+	})
+}
+
+// h|j|k|l move among the cells; past the right edge l turns the page, past
+// the left edge h turns it back; the digits do nothing here.
+func TestMonitorPages(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		d := monitor(t, fleet(t, 6, 6), 100, 36)
+		waitFor(t, d, "hello from svc-4")
+		if !strings.Contains(d.Screen()[2], "page 1 of 2") || d.Has(" svc-5 ") {
+			t.Fatal("the first page is not the first four, or does not say which page it is")
+		}
+		d.Press("2", "5")
+		if !strings.Contains(d.Screen()[2], "page 1 of 2") {
+			t.Error("a digit turned the page outside the Page mode")
+		}
+		d.Press("l", "l") // svc-2, then past the edge
+		waitFor(t, d, "hello from svc-5")
+		if !strings.Contains(d.Screen()[2], "page 2 of 2") || d.Has(" svc-1 ") || !d.Has(" svc-6 ") {
+			t.Fatal("l past the right edge did not turn to the second page")
+		}
+		d.Press("h") // svc-5 is at the left edge
+		if !strings.Contains(d.Screen()[2], "page 1 of 2") || !d.Has(" svc-4 ") {
+			t.Error("h past the left edge did not turn the page back")
+		}
+		d.Press("k", "h", "h") // from svc-4 up to svc-2, left to svc-1, then round to the last page
+		if !strings.Contains(d.Screen()[2], "page 2 of 2") {
+			t.Error("h past the first page did not go round to the last")
+		}
+	})
+}
+
+// P is the Page mode: a digit goes to that page, Esc leaves it.
+func TestPageMode(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		d := monitor(t, fleet(t, 10, 10), 100, 36)
+		waitFor(t, d, "hello from svc-4")
+		d.Press("Space")
+		if !d.Has("[P]age") {
+			t.Fatal("the Space menu leaves out the Page mode")
+		}
+		d.Press("P")
+		if !d.Has("PAGE") || !d.Has("[1] Page 1") || !d.Has("[3] Page 3") || !d.Has("from svc-9") {
+			t.Fatal("P did not open the pages")
+		}
+		d.Press("3")
+		waitFor(t, d, "hello from svc-9")
+		if !d.Has(" svc-10 ") || !strings.Contains(d.Screen()[2], "page 3 of 3") || !d.Has("[1] Page 1") {
+			t.Error("3 did not go to the third page, the pages staying open")
+		}
+		d.Press("1")
+		if !strings.Contains(d.Screen()[2], "page 1 of 3") {
+			t.Error("1 did not go to the first page")
+		}
+		d.Press("Esc", "2")
+		if d.Has("[1] Page 1") || !strings.Contains(d.Screen()[2], "page 1 of 3") {
+			t.Error("Esc did not close the pages, or a digit turned the page after it")
+		}
+	})
+}
+
+// A pinned container that ends leaves its cell, the next ones moving up;
+// running again under the same name, it is back where its pin is.
+func TestMonitorFollowsContainers(t *testing.T) {
+	f := fleet(t, 3, 3)
+	e := f.engines["docker/orbstack"]
+	d := monitor(t, f, 100, 36)
+	waitFor(t, d, "hello from svc-3")
+	e.set(func(e *fakeEngine) { e.snap.Containers[0].State = "exited" })
+	d.Advance(4 * time.Second)
+	d.WaitFor(func() bool { return !d.Has(" svc-1 ") }, 3*time.Second)
+	if r, c := at(d, " svc-2 "); d.Has(" svc-1 ") || r != 3 || c > 3 {
+		t.Fatalf("svc-1 ended: svc-2 is at row %d, column %d", r, c)
+	}
+	// compose made it again: another ID, the same name.
+	e.set(func(e *fakeEngine) {
+		e.snap.Containers[0].State, e.snap.Containers[0].ID = "running", "c1b"
+		e.logs["c1b"] = "hello again from svc-1\n"
+	})
+	d.Advance(4 * time.Second)
+	waitFor(t, d, "hello again from svc-1")
+	if r, c := at(d, " svc-1 "); r != 3 || c > 3 {
+		t.Errorf("svc-1 is back at row %d, column %d: not in its place", r, c)
+	}
+}
+
+// Enter opens the focused log in a viewer; z draws it alone, and again the
+// page.
+func TestMonitorViewAndZoom(t *testing.T) {
+	d := monitor(t, fleet(t, 3, 3), 100, 36)
+	waitFor(t, d, "hello from svc-3")
+	d.Press("l", "Enter")
+	if !d.Has("LOG — svc-2") || !d.Has("hello from svc-2") || !d.Has("v:visual") {
+		t.Fatal("Enter did not open the focused log in a viewer")
+	}
+	d.Press("Esc", "z")
+	if d.Has(" svc-1 ") || d.Has(" svc-3 ") || !d.Has(" svc-2 ") {
+		t.Fatal("z did not draw the focused log alone")
+	}
+	d.Press("l")
+	if !d.Has(" svc-3 ") || d.Has(" svc-2 ") {
+		t.Error("l while zoomed did not go to the next log")
+	}
+	d.Press("z")
+	if !d.Has(" svc-1 ") || !d.Has(" svc-2 ") {
+		t.Error("z again did not bring the page back")
+	}
+}
+
+func pinOrder(t *testing.T, f *fakeWorld) string {
+	t.Helper()
+	var names []string
+	for _, line := range strings.Split(readFile(t, f.pinsFile()), "\n") {
+		if _, name, ok := strings.Cut(line, "name: "); ok {
+			names = append(names, strings.TrimSpace(name))
+		}
+	}
+	return strings.Join(names, " ")
+}
+
+// Move to start puts the focused log first, the focus staying in its place;
+// Unpin takes it off.
+func TestMoveToStartAndUnpin(t *testing.T) {
+	f := fleet(t, 4, 4)
+	d := monitor(t, f, 100, 36)
+	waitFor(t, d, "hello from svc-4")
+	d.Press("Space")
+	if !d.Has("[m]ove to start") || !d.Has("Un[p]in") || !d.Has("[D]rag") || !d.Has("[z]oom") {
+		t.Fatal("the Space menu of the Monitor leaves out an action")
+	}
+	d.Press("Esc", "j", "m") // svc-3
+	if !d.Has("Moved svc-3 to the start") || pinOrder(t, f) != "svc-3 svc-1 svc-2 svc-4" {
+		t.Fatalf("Move to start left the pins %q", pinOrder(t, f))
+	}
+	d.Press("m") // the focus stayed in the third place: svc-2 now
+	if pinOrder(t, f) != "svc-2 svc-3 svc-1 svc-4" {
+		t.Errorf("the focus followed the log moved: the pins are %q", pinOrder(t, f))
+	}
+	d.Press("p")
+	if !d.Has("Unpinned svc-1") || pinOrder(t, f) != "svc-2 svc-3 svc-4" || d.Has("hello from svc-1") {
+		t.Errorf("Unpin left the pins %q", pinOrder(t, f))
+	}
+}
+
+// D holds the focused log: h|l move it a place, j|k a row; Enter drops it
+// and the order is kept; Esc puts it back.
+func TestDragMode(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		f := fleet(t, 6, 6)
+		d := monitor(t, f, 100, 36)
+		waitFor(t, d, "hello from svc-4")
+		d.Press("D")
+		if !strings.Contains(d.Screen()[2], "Drag") || !d.Has("Enter:drop") || !d.Has("Esc:cancel") {
+			t.Fatalf("D did not enter the Drag mode: %q", d.Screen()[35])
+		}
+		d.Press("l", "j") // svc-1 a place on, then a row down
+		r2, _ := at(d, " svc-2 ")
+		if r, c := at(d, " svc-1 "); r <= r2 || c < 40 {
+			t.Fatalf("svc-1 is at row %d, column %d after l and j", r, c)
+		}
+		d.Press("Enter")
+		if got := pinOrder(t, f); got != "svc-2 svc-3 svc-4 svc-1 svc-5 svc-6" {
+			t.Fatalf("the drop left the pins %q", got)
+		}
+		d.Press("D", "l") // svc-1 across to the second page
+		if !strings.Contains(d.Screen()[2], "page 2 of 2") || !d.Has(" svc-1 ") {
+			t.Fatal("l past the page did not take the held log to the next one")
+		}
+		d.Press("Esc")
+		if got := pinOrder(t, f); got != "svc-2 svc-3 svc-4 svc-1 svc-5 svc-6" || !strings.Contains(d.Screen()[2], "page 1 of 2") || strings.Contains(d.Screen()[2], "Drag") {
+			t.Errorf("Esc did not put the held log back: the pins are %q", got)
+		}
+	})
+}
+
+// A pin with no name, or there twice, is taken out of pins.yaml, the file
+// kept aside, with a Warning (tdp E3).
+func TestPinsThatDoNotFit(t *testing.T) {
+	f := fleet(t, 2, 0)
+	writeFile(t, f.pinsFile(), "pins:\n  - {context: docker/orbstack, name: svc-1}\n  - {context: docker/orbstack, name: svc-1}\n  - {context: docker/orbstack}\n")
+	_, d := startBoxu(t, f, 110, 36, "did not fit")
+	if got := readFile(t, f.pinsFile()); strings.Count(got, "svc-1") != 1 {
+		t.Errorf("pins.yaml is %q", got)
+	}
+	if got := readFile(t, f.pinsFile()+".bak"); strings.Count(got, "svc-1") != 2 {
+		t.Errorf("pins.yaml.bak is %q", got)
+	}
+	d.Press("M")
+	waitFor(t, d, "hello from svc-1")
+}

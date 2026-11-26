@@ -11,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/vulcanshen/boxu/internal/box"
+	"github.com/vulcanshen/boxu/internal/store"
 	terminu "github.com/vulcanshen/terminu-go"
 )
 
@@ -179,6 +180,15 @@ func (b *boxu) listActions() []terminu.Action {
 			Hidden: b.on(kindContainers), Disabled: func() bool { it := cur(); return !it.ct.Running() }, Do: b.shell},
 		{Key: "o", Label: "Open in browser", Desc: "a port it publishes", Scope: terminu.ItemScope,
 			Hidden: func() bool { return b.on(kindContainers)() || len(published(cur().ct)) == 0 }, Do: b.openBrowser},
+
+		{Key: "p", Label: "Pin to monitor", Desc: "follow its log on the Monitor screen", Scope: terminu.ItemScope,
+			Hidden: b.on(kindContainers), Do: b.pin,
+			Disabled: func() bool {
+				it := cur()
+				return it.c == nil || b.pinned(store.Pin{Context: it.c.ctx.Key(), Name: it.name})
+			}},
+		{Key: "p", Label: "Pin all to monitor", Desc: "follow the logs of its running containers", Scope: terminu.ItemScope,
+			Hidden: b.on(kindCompose, kindPods), Do: b.pin},
 
 		{Key: "U", Label: "Up", Desc: "create and start its containers", Scope: terminu.ItemScope,
 			Hidden: b.on(kindCompose), Disabled: b.off(func(it item) bool { return !b.hasComposeFiles(it) }), Do: b.compose("up", "Bringing up", "Brought up", "bring up")},

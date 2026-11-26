@@ -92,6 +92,8 @@ func (b *boxu) handle(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case logMsg:
 		return b.gotLog(msg)
+	case opMsg:
+		return b.gotOp(msg)
 	case usageMsg:
 		b.gotUsage(msg)
 		return nil

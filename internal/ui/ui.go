@@ -59,6 +59,7 @@ type boxu struct {
 	logGen   int
 	logStop  func()
 	queued   []tea.Cmd // commands for the running handler to return
+	working  []string  // what boxu is doing in the background now, the newest last
 
 	pKinds, pList, pDetail *terminu.Panel
 	pMonitor               *terminu.Panel
@@ -114,8 +115,15 @@ func newBoxu(w World) *boxu {
 				Hidden: onRelatives, Clear: true, Do: b.jump},
 		}}
 	b.pList = &terminu.Panel{MinWidth: 30, MinHeight: 5, Details: b.pDetail, OnEsc: b.leave,
-		Actions: []terminu.Action{{Key: "Enter", Label: "Open", Desc: "go into it, or to its details", Scope: terminu.ItemScope,
-			Hint: "open", Clear: true, ToDetails: func() bool { return !b.drillable() }, Do: b.open}}}
+		Actions: append([]terminu.Action{{Key: "Enter", Label: "Open", Desc: "go into it, or to its details", Scope: terminu.ItemScope,
+			Hint: "open", Clear: true, ToDetails: func() bool { return !b.drillable() }, Do: b.open}}, b.listActions()...),
+		// Why the actions of an item the kubelet manages are off (tdp panel.18).
+		Note: func() []string {
+			if it, _, ok := b.currentItem(); ok && locked(it) && it.kind != kindContexts {
+				return []string{lockedNote}
+			}
+			return nil
+		}}
 	b.pKinds = &terminu.Panel{Label: "Kinds", Body: b.kinds, MinWidth: 12, MinHeight: 5, Details: b.pList,
 		Actions: []terminu.Action{{Key: "Enter", Label: "Open", Desc: "go to its list", Scope: terminu.ItemScope,
 			Hint: "open", ToDetails: func() bool { return true }, Do: func() tea.Cmd { return nil }}}}

@@ -290,6 +290,116 @@ func (e *Engine) Usage(ctx context.Context) (box.Usage, error) {
 	return usage, nil
 }
 
+// do sends a request that changes something and reads its answer into into,
+// when there is one to read.
+func (e *Engine) do(ctx context.Context, method, path string, into any) error {
+	req, err := http.NewRequestWithContext(ctx, method, e.base+path, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := e.stream.Do(req) // a stop or a pull takes its time: ctx ends it
+	if err != nil {
+		return e.problem(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotModified {
+		return nil // already so: started twice, stopped twice
+	}
+	if resp.StatusCode >= 300 {
+		return apiError(resp)
+	}
+	if into == nil {
+		_, err = io.Copy(io.Discard, resp.Body)
+		return err
+	}
+	return json.NewDecoder(resp.Body).Decode(into)
+}
+
+func (e *Engine) ContainerDo(ctx context.Context, id string, what box.Verb) error {
+	return e.do(ctx, http.MethodPost, "/containers/"+url.PathEscape(id)+"/"+string(what), nil)
+}
+
+func (e *Engine) RemoveContainer(ctx context.Context, id string) error {
+	return e.do(ctx, http.MethodDelete, "/containers/"+url.PathEscape(id)+"?force=true", nil)
+}
+
+func (e *Engine) PodDo(context.Context, string, box.Verb) error { return box.ErrUnsupported }
+func (e *Engine) RemovePod(context.Context, string) error       { return box.ErrUnsupported }
+
+// PullImage pulls name; the engine answers with its progress, a line a
+// step, an error among them when the pull fails.
+func (e *Engine) PullImage(ctx context.Context, name string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, e.base+"/images/create?fromImage="+url.QueryEscape(name), nil)
+	if err != nil {
+		return err
+	}
+	resp, err := e.stream.Do(req)
+	if err != nil {
+		return e.problem(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return apiError(resp)
+	}
+	dec := json.NewDecoder(resp.Body)
+	for {
+		var step struct {
+			Error string `json:"error"`
+		}
+		if err := dec.Decode(&step); err == io.EOF {
+			return nil
+		} else if err != nil {
+			return err
+		}
+		if step.Error != "" {
+			return errors.New(step.Error)
+		}
+	}
+}
+
+func (e *Engine) RemoveImage(ctx context.Context, name string) error {
+	return e.do(ctx, http.MethodDelete, "/images/"+url.PathEscape(name), &[]json.RawMessage{})
+}
+
+func (e *Engine) PruneImages(ctx context.Context) (box.Pruned, error) {
+	var out struct {
+		ImagesDeleted  []struct{ Deleted string }
+		SpaceReclaimed int64
+	}
+	err := e.do(ctx, http.MethodPost, "/images/prune?filters="+url.QueryEscape(`{"dangling":["true"]}`), &out)
+	n := 0
+	for _, d := range out.ImagesDeleted {
+		if d.Deleted != "" {
+			n++
+		}
+	}
+	return box.Pruned{Count: n, Bytes: out.SpaceReclaimed}, err
+}
+
+func (e *Engine) RemoveNetwork(ctx context.Context, id string) error {
+	return e.do(ctx, http.MethodDelete, "/networks/"+url.PathEscape(id), nil)
+}
+
+func (e *Engine) PruneNetworks(ctx context.Context) (box.Pruned, error) {
+	var out struct{ NetworksDeleted []string }
+	err := e.do(ctx, http.MethodPost, "/networks/prune", &out)
+	return box.Pruned{Count: len(out.NetworksDeleted)}, err
+}
+
+func (e *Engine) RemoveVolume(ctx context.Context, name string) error {
+	return e.do(ctx, http.MethodDelete, "/volumes/"+url.PathEscape(name), nil)
+}
+
+func (e *Engine) PruneVolumes(ctx context.Context) (box.Pruned, error) {
+	var out struct {
+		VolumesDeleted []string
+		SpaceReclaimed int64
+	}
+	// all: the named ones too, not only the anonymous ones.
+	err := e.do(ctx, http.MethodPost, "/volumes/prune?filters="+url.QueryEscape(`{"all":["true"]}`), &out)
+	return box.Pruned{Count: len(out.VolumesDeleted), Bytes: out.SpaceReclaimed}, err
+}
+
 // exitCode reads the exit code out of a status as the engine words it:
 // "Exited (1) 3 minutes ago".
 func exitCode(status string) int {

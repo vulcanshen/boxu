@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"context"
 	"os"
+	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/vulcanshen/boxu/internal/box"
@@ -21,6 +24,15 @@ type World struct {
 	Open func(box.Context) (box.Engine, error)
 	// Now is the time.
 	Now func() time.Time
+	// Exec runs a program in dir (the current one when "") and returns what
+	// it printed, a line each; HasProgram reports whether it is on PATH.
+	Exec       func(ctx context.Context, dir, name string, args ...string) ([]string, error)
+	HasProgram func(name string) bool
+	// FileExists reports whether a file is there.
+	FileExists func(path string) bool
+	// ShellCommand is the command line of a shell in a container of a
+	// context.
+	ShellCommand func(ctx box.Context, id string) []string
 }
 
 // realWorld is the user's machine.
@@ -37,5 +49,20 @@ func realWorld() World {
 			return nil, &box.Problem{State: box.Unreachable, Why: "boxu cannot talk to " + string(c.Runtime) + " yet"}
 		},
 		Now: time.Now,
+		Exec: func(ctx context.Context, dir, name string, args ...string) ([]string, error) {
+			cmd := exec.CommandContext(ctx, name, args...)
+			cmd.Dir = dir
+			out, err := cmd.CombinedOutput()
+			var lines []string
+			for _, line := range strings.Split(string(out), "\n") {
+				if line = strings.TrimRight(line, "\r"); line != "" {
+					lines = append(lines, line)
+				}
+			}
+			return lines, err
+		},
+		HasProgram:   func(name string) bool { _, err := exec.LookPath(name); return err == nil },
+		FileExists:   func(path string) bool { _, err := os.Stat(path); return err == nil },
+		ShellCommand: shellCommand,
 	}
 }

@@ -242,3 +242,87 @@ tasks:
       兩個畫面都作用
     test:
       - TestZoom
+  - id: 21
+    spec: 1
+    implementation: |
+      [2] 的 item operation（Containers，以及鑽進 project、pod 之後的 container）：[s]tart（沒在跑的才能按，其他停用）、S[t]op（在跑的才能按）、[r]estart、[x] Delete；Space menu 與熱鍵都走同一個 Action
+      [x] Delete 每次先問（Action.AskFor）：confirm 標題 DELETE: <name>，問句「Delete <name>?」，hint Enter:delete；在跑的多一句 Peach 的「It is running: it is stopped first.」；Esc 回到原處（從 menu 來的回到 menu），Enter 之後 menu 收掉
+      做的時候 [2] 的位置列用 Green 寫「Stopping <name>…」（Panel.LocationWork；鑽進去時是那個清單的 List.LocationWork），做完拿掉、重讀那個 context
+      做完 Success toast「Started／Stopped／Restarted／Deleted <name>」，失敗 Error toast「Cannot stop <name>: <引擎說的原因>」；toast 都進 App Log
+      走 Docker Engine API：POST /containers/<id>/start、stop、restart，DELETE /containers/<id>?force=true
+    test:
+      - TestContainerActions
+      - TestDeleteContainerAsks
+      - TestActionFails
+  - id: 22
+    spec: 1
+    implementation: |
+      [2] 的 item operation [S]hell（Containers；沒在跑的停用；Action.Clear，從 menu 來的把 menu 收掉）：開 terminal popup（tgo Terminal，Interactive、Ends），標題 SHELL: <name>，hint Alt-Esc:exit Alt-v:select PgUp:history
+      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --connection <ctx>、nerdctl [--namespace <ns>]、crictl、container）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
+      CLI 不在 PATH 上：不開 popup，Error toast「Cannot open a shell in <name>: docker is not on PATH」
+      開的時候 App Log 記「Opened a shell in <name>」
+    test:
+      - TestShell
+      - TestShellCommand
+  - id: 23
+    spec: 1
+    implementation: |
+      [2] 的 item operation [o]pen in browser（Containers）：container 沒有對外的 port 時這一列不出現
+      一個對外的 port：直接用系統的 open（macOS）或 xdg-open 開 http://localhost:<port>；context 不在本機（tcp://、ssh://）時用位址裡的主機名
+      好幾個：先開 select（標題 OPEN IN BROWSER: <name>，一列一個 host:port），選了才開
+      開了 Success toast「Opened http://localhost:8080」，開不了 Error toast 或 error popup（程式有印東西時）
+    test:
+      - TestOpenInBrowser
+  - id: 24
+    spec: 1
+    implementation: |
+      [2] 的 item operation（Compose，cursor 在 project 上）：[U]p、[r]estart、[P]ull、[x] Down、[X] Down with volumes
+      執行那個 context 的 CLI 的 compose：docker --context <ctx> compose -p <project> [-f <compose 檔>…] up -d／pull／restart／down／down -v；up、pull 帶 label com.docker.compose.project.config_files 的檔、在 label 的 working_dir 裡跑，restart、down 只用 project 名
+      compose 檔有一個不在了（或 context 不在本機）：[U]p、[P]ull 停用，其他照常
+      [x] Down 先問：DOWN: <project>，「Its containers and its networks are removed.」「Its volumes stay.」「Take <project> down?」，Enter:down；[X] 的第二句換成 Peach 的「Its volumes are removed too: what they hold is gone.」，問句「Take <project> down with its volumes?」
+      在背景跑（最多 20 分鐘），[2] 的位置列寫「Bringing up <project>…」；做完 Success toast（Brought up／Pulled the images of／Restarted／Took down <project>）並重讀
+      失敗：程式印的每一行放進 error popup（標題是「Cannot restart <project>」那一句），最後一行另外記進 App Log；CLI 不在 PATH 上是 Error toast
+    test:
+      - TestComposeActions
+      - TestComposeFileGone
+  - id: 25
+    spec: 1
+    implementation: |
+      [2] 的 item operation（Pods，cursor 在 pod 上）：[s]tart、S[t]op、[r]estart、[x] Delete，跟 container 同一組 Action、同樣的鍵；pod 的 STATUS 是 running 時 start 停用，不是時 stop 停用
+      [x] Delete 先問「Delete <pod>?」，上面一句「Its containers are removed with it.」
+      toast 與位置列同 task 21；引擎的 pod 操作由各 runtime 接（Docker 沒有 pod；Podman 在 task 31），目前用測試的假引擎驗
+    test:
+      - TestPodActions
+  - id: 26
+    spec: 1
+    implementation: |
+      [2] 的 item operation（Images）：[P]ull（重新 pull 這個 name:tag；沒有 tag 的停用）、[x] Delete（有 container 在用的停用；先問「Delete <name:tag>?」）
+      panel operation [X] Prune untagged：刪掉每個勾選的 context 裡沒有 tag、沒人用的 image；一個都沒有時停用；先問「Delete the N images with no tag?」（不只一個 context 時上面寫 In N contexts.）
+      做完 Success toast「Pulled <name>」「Deleted <name>」「Deleted 2 images with no tag, 5.0 MB」；失敗 Error toast
+      Docker Engine API：POST /images/create?fromImage=…、DELETE /images/<name>、POST /images/prune（dangling）
+    test:
+      - TestImageActions
+  - id: 27
+    spec: 1
+    implementation: |
+      [2] 的 item operation（Networks）：[x] Delete，有 container 在用的與引擎內建的（bridge、host、none）停用；先問「Delete <name>?」
+      panel operation [X] Prune unused：刪掉沒人用、不是內建的 network；沒有時停用；先問「Delete the N networks nothing uses?」；做完「Deleted 1 network nothing uses」
+      Docker Engine API：DELETE /networks/<id>、POST /networks/prune
+    test:
+      - TestNetworkAndVolumeActions
+  - id: 28
+    spec: 1
+    implementation: |
+      [2] 的 item operation（Volumes）：[x] Delete，有 container 在用的停用；先問「Delete <name>?」，上面一句 Peach 的「What it holds is gone.」
+      panel operation [X] Prune unused：刪掉沒人用的 volume（有名字的也算）；沒有時停用；先問「Delete the N volumes nothing uses?」與 Peach 的「What they hold is gone.」；做完「Deleted 1 volume nothing uses, 52.0 MB」
+      Docker Engine API：DELETE /volumes/<name>、POST /volumes/prune（all）
+    test:
+      - TestNetworkAndVolumeActions
+  - id: 30
+    spec: 1
+    implementation: |
+      context 的 runtime 是 CRI-O、或是 containerd 的 namespace k8s.io 時，它的項目上會改東西的動作都停用（start、stop、restart、delete、pull、up、down），prune 也不算它的東西；Enter、info、relatives、log 與 [S]hell 照常
+      這些項目有附註（Panel.Note）：cursor 停在上面時出現附註的頭，i 打開，寫「Managed by the kubelet: change it with kbu or kubectl」
+      目前用測試的假引擎驗；CRI-O 與 containerd 的連線在 task 33、34
+    test:
+      - TestReadOnlyContext

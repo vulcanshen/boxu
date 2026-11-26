@@ -1,0 +1,470 @@
+package ui
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/vulcanshen/boxu/internal/box"
+	terminu "github.com/vulcanshen/terminu-go"
+)
+
+// opMsg is how something boxu did in the background ended.
+type opMsg struct {
+	key   string // the context it was done in, to read again
+	done  string // what the Success toast says
+	fail  string // what could not be done: "Cannot stop api"
+	err   error
+	lines []string // what the program printed, for the error popup
+}
+
+// lockedNote is the note of an item in a context boxu only looks at (tdp
+// panel.18): why its actions are off.
+const lockedNote = "Managed by the kubelet: change it with kbu or kubectl"
+
+// locked reports whether the item is in a context boxu does not change:
+// CRI-O, and containerd's k8s.io, belong to the kubelet, which would put
+// back whatever boxu stopped.
+func locked(it item) bool {
+	if it.c == nil {
+		return false
+	}
+	ctx := it.c.ctx
+	return ctx.Runtime.Features().ReadOnly || ctx.Runtime == box.Containerd && ctx.Namespace == "k8s.io"
+}
+
+// cli is the command line of the context's own client, up to where its
+// subcommand goes: for what needs a terminal or a compose file.
+func cli(ctx box.Context) []string {
+	switch ctx.Runtime {
+	case box.Podman:
+		return []string{"podman", "--connection", ctx.Name}
+	case box.Containerd:
+		if ctx.Namespace != "" {
+			return []string{"nerdctl", "--namespace", ctx.Namespace}
+		}
+		return []string{"nerdctl"}
+	case box.CRIO:
+		return []string{"crictl"}
+	case box.Apple:
+		return []string{"container"}
+	}
+	return []string{"docker", "--context", ctx.Name}
+}
+
+// shellCommand is the command line of a shell in a container: bash where
+// the container has it, sh otherwise.
+func shellCommand(ctx box.Context, id string) []string {
+	return append(cli(ctx), "exec", "-it", id, "sh", "-c", "command -v bash >/dev/null 2>&1 && exec bash || exec sh")
+}
+
+// run does op on the item's engine in the background: the location row of
+// [2] says what is going on meanwhile (tdp panel.10), a Success toast or an
+// Error toast how it ended, and the lists are read again.
+func (b *boxu) run(c *conn, doing, done, fail string, limit time.Duration, op func(context.Context, box.Engine) error) tea.Cmd {
+	if c == nil || c.engine == nil {
+		return b.a.Toast(terminu.Error, fail+": its context is not connected")
+	}
+	b.working = append(b.working, doing)
+	b.showWork()
+	key, engine := c.ctx.Key(), c.engine
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), limit)
+		defer cancel()
+		return opMsg{key: key, done: done, fail: fail, err: op(ctx, engine)}
+	}
+}
+
+// showWork writes what is going on in the location row of [2].
+func (b *boxu) showWork() {
+	work := ""
+	if n := len(b.working); n > 0 {
+		work = b.working[n-1]
+		if n > 1 {
+			work += fmt.Sprintf(" (+%d)", n-1)
+		}
+	}
+	b.inside.LocationWork, b.pList.LocationWork = "", ""
+	if b.drill != nil {
+		b.inside.LocationWork = work
+	} else {
+		b.pList.LocationWork = work
+	}
+}
+
+func (b *boxu) gotOp(msg opMsg) tea.Cmd {
+	if len(b.working) > 0 {
+		b.working = b.working[:len(b.working)-1]
+	}
+	b.showWork()
+	var cmds []tea.Cmd
+	if c := b.conns[msg.key]; c != nil {
+		cmds = append(cmds, b.read(c))
+	}
+	switch {
+	case msg.err == nil:
+		cmds = append(cmds, b.a.Toast(terminu.Success, msg.done))
+	case len(msg.lines) > 0:
+		// A program's own words: more than a toast holds, and what to read
+		// before trying again (tdp toast.1).
+		b.a.Log(terminu.Error, msg.fail+": "+msg.lines[len(msg.lines)-1])
+		cmds = append(cmds, b.a.Error(msg.fail, msg.lines...))
+	default:
+		cmds = append(cmds, b.a.Toast(terminu.Error, msg.fail+": "+box.AsProblem(msg.err).Why))
+	}
+	return tea.Batch(cmds...)
+}
+
+const (
+	quick = 2 * time.Minute  // a start, a stop, a removal
+	slow  = 20 * time.Minute // a pull, a compose up
+)
+
+// on makes the Hidden of an action of some kinds only: its row is there
+// when [2] shows one of them (tdp M6: no object, no row).
+func (b *boxu) on(kinds ...kind) func() bool {
+	return func() bool {
+		k := b.detailKind()
+		for _, want := range kinds {
+			if k == want {
+				return false
+			}
+		}
+		return true
+	}
+}
+
+// off makes the Disabled of an item action: it cannot run while the item is
+// in a context boxu only looks at, or while unless says so.
+func (b *boxu) off(unless func(item) bool) func() bool {
+	return func() bool {
+		it, _, ok := b.currentItem()
+		return !ok || locked(it) || unless != nil && unless(it)
+	}
+}
+
+// listActions are the actions of [2]: the ones of the kind it shows are
+// there, the others hidden.
+func (b *boxu) listActions() []terminu.Action {
+	cur := func() item { it, _, _ := b.currentItem(); return it }
+	verb := func(what box.Verb, doing, done string) func() tea.Cmd {
+		return func() tea.Cmd {
+			it := cur()
+			op := func(ctx context.Context, e box.Engine) error { return e.ContainerDo(ctx, it.ct.ID, what) }
+			if it.kind == kindPods {
+				op = func(ctx context.Context, e box.Engine) error { return e.PodDo(ctx, it.pod.ID, what) }
+			}
+			return b.run(it.c, doing+" "+it.name+"…", done+" "+it.name, "Cannot "+string(what)+" "+it.name, quick, op)
+		}
+	}
+	running := func(it item) bool {
+		if it.kind == kindPods {
+			return strings.EqualFold(it.pod.Status, "running")
+		}
+		return it.ct.Running()
+	}
+	return []terminu.Action{
+		{Key: "s", Label: "Start", Desc: "it, where it is not running", Scope: terminu.ItemScope,
+			Hidden: b.on(kindContainers, kindPods), Disabled: b.off(running), Do: verb(box.Start, "Starting", "Started")},
+		{Key: "t", Label: "Stop", Desc: "it, where it is running", Scope: terminu.ItemScope,
+			Hidden: b.on(kindContainers, kindPods), Disabled: b.off(func(it item) bool { return !running(it) }), Do: verb(box.Stop, "Stopping", "Stopped")},
+		{Key: "r", Label: "Restart", Desc: "stop it and start it again", Scope: terminu.ItemScope,
+			Hidden: b.on(kindContainers, kindPods), Disabled: b.off(nil), Do: verb(box.Restart, "Restarting", "Restarted")},
+		{Key: "S", Label: "Shell", Desc: "a shell in the container, here", Scope: terminu.ItemScope, Clear: true,
+			Hidden: b.on(kindContainers), Disabled: func() bool { it := cur(); return !it.ct.Running() }, Do: b.shell},
+		{Key: "o", Label: "Open in browser", Desc: "a port it publishes", Scope: terminu.ItemScope,
+			Hidden: func() bool { return b.on(kindContainers)() || len(published(cur().ct)) == 0 }, Do: b.openBrowser},
+
+		{Key: "U", Label: "Up", Desc: "create and start its containers", Scope: terminu.ItemScope,
+			Hidden: b.on(kindCompose), Disabled: b.off(func(it item) bool { return !b.hasComposeFiles(it) }), Do: b.compose("up", "Bringing up", "Brought up", "bring up")},
+		{Key: "r", Label: "Restart", Desc: "its containers", Scope: terminu.ItemScope,
+			Hidden: b.on(kindCompose), Disabled: b.off(nil), Do: b.compose("restart", "Restarting", "Restarted", "restart")},
+		{Key: "P", Label: "Pull", Desc: "its images again", Scope: terminu.ItemScope,
+			Hidden: b.on(kindCompose), Disabled: b.off(func(it item) bool { return !b.hasComposeFiles(it) }), Do: b.compose("pull", "Pulling the images of", "Pulled the images of", "pull the images of")},
+		{Key: "x", Label: "Down", Desc: "remove its containers and networks", Scope: terminu.ItemScope,
+			Hidden: b.on(kindCompose), Disabled: b.off(nil), Do: b.compose("down", "Taking down", "Took down", "take down"),
+			AskFor: func() *terminu.Ask {
+				return &terminu.Ask{Title: "Down", Subject: cur().name, Verb: "down",
+					Details:  []string{"Its containers and its networks are removed.", "Its volumes stay."},
+					Question: "Take " + cur().name + " down?"}
+			}},
+		{Key: "X", Label: "Down with volumes", Desc: "remove its volumes too", Scope: terminu.ItemScope,
+			Hidden: b.on(kindCompose), Disabled: b.off(nil), Do: b.compose("down -v", "Taking down", "Took down", "take down"),
+			AskFor: func() *terminu.Ask {
+				return &terminu.Ask{Title: "Down", Subject: cur().name, Verb: "down",
+					Details:  []string{"Its containers and its networks are removed.", "Its volumes are removed too: what they hold is gone."},
+					Warn:     []int{1},
+					Question: "Take " + cur().name + " down with its volumes?"}
+			}},
+
+		{Key: "P", Label: "Pull", Desc: "this image again, for a newer one", Scope: terminu.ItemScope,
+			Hidden: b.on(kindImages), Disabled: b.off(func(it item) bool { return len(it.im.Tags) == 0 }),
+			Do: func() tea.Cmd {
+				it := cur()
+				return b.run(it.c, "Pulling "+it.name+"…", "Pulled "+it.name, "Cannot pull "+it.name, slow,
+					func(ctx context.Context, e box.Engine) error { return e.PullImage(ctx, it.name) })
+			}},
+		{Key: "x", Label: "Delete", Desc: "this one, where nothing uses it", Scope: terminu.ItemScope,
+			Hidden: b.on(kindContainers, kindPods, kindImages, kindNetworks, kindVolumes),
+			Disabled: b.off(func(it item) bool {
+				switch it.kind {
+				case kindImages, kindVolumes:
+					return it.uses > 0
+				case kindNetworks:
+					return it.uses > 0 || it.nw.Builtin
+				}
+				return false
+			}),
+			AskFor: func() *terminu.Ask {
+				it := cur()
+				ask := &terminu.Ask{Title: "Delete", Subject: it.name, Verb: "delete", Question: "Delete " + it.name + "?"}
+				switch {
+				case it.kind == kindContainers && it.ct.Running():
+					ask.Details, ask.Warn = []string{"It is running: it is stopped first."}, []int{0}
+				case it.kind == kindPods:
+					ask.Details = []string{"Its containers are removed with it."}
+				case it.kind == kindVolumes:
+					ask.Details, ask.Warn = []string{"What it holds is gone."}, []int{0}
+				}
+				return ask
+			},
+			Do: func() tea.Cmd {
+				it := cur()
+				op := func(ctx context.Context, e box.Engine) error { return e.RemoveContainer(ctx, it.ct.ID) }
+				switch it.kind {
+				case kindPods:
+					op = func(ctx context.Context, e box.Engine) error { return e.RemovePod(ctx, it.pod.ID) }
+				case kindImages:
+					name := it.name
+					if len(it.im.Tags) == 0 {
+						name = it.im.ID
+					}
+					op = func(ctx context.Context, e box.Engine) error { return e.RemoveImage(ctx, name) }
+				case kindNetworks:
+					op = func(ctx context.Context, e box.Engine) error { return e.RemoveNetwork(ctx, it.nw.ID) }
+				case kindVolumes:
+					op = func(ctx context.Context, e box.Engine) error { return e.RemoveVolume(ctx, it.vol.Name) }
+				}
+				return b.run(it.c, "Deleting "+it.name+"…", "Deleted "+it.name, "Cannot delete "+it.name, quick, op)
+			}},
+		b.prune(kindImages, "Prune untagged", "every image with no tag", "image with no tag", "images with no tag",
+			func(it item) bool { return len(it.im.Tags) == 0 && it.uses == 0 },
+			func(ctx context.Context, e box.Engine) (box.Pruned, error) { return e.PruneImages(ctx) }),
+		b.prune(kindNetworks, "Prune unused", "every network nothing uses", "network nothing uses", "networks nothing uses",
+			func(it item) bool { return it.uses == 0 && !it.nw.Builtin },
+			func(ctx context.Context, e box.Engine) (box.Pruned, error) { return e.PruneNetworks(ctx) }),
+		b.prune(kindVolumes, "Prune unused", "every volume nothing uses", "volume nothing uses", "volumes nothing uses",
+			func(it item) bool { return it.uses == 0 },
+			func(ctx context.Context, e box.Engine) (box.Pruned, error) { return e.PruneVolumes(ctx) }),
+	}
+}
+
+// prune is [X] of a kind: it removes every item of the kind that fits, in
+// each checked context boxu may change, after asking with how many.
+func (b *boxu) prune(k kind, label, desc, one, many string, fits func(item) bool, op func(context.Context, box.Engine) (box.Pruned, error)) terminu.Action {
+	count := func() (n int, conns []*conn) {
+		seen := map[*conn]bool{}
+		for _, it := range b.items {
+			if it.kind == k && !locked(it) && fits(it) {
+				n++
+				if !seen[it.c] {
+					seen[it.c] = true
+					conns = append(conns, it.c)
+				}
+			}
+		}
+		return n, conns
+	}
+	noun := func(n int) string {
+		if n == 1 {
+			return "1 " + one
+		}
+		return strconv.Itoa(n) + " " + many
+	}
+	return terminu.Action{Key: "X", Label: label, Desc: desc, Scope: terminu.PanelScope,
+		Hidden:   b.on(k),
+		Disabled: func() bool { n, _ := count(); return n == 0 },
+		AskFor: func() *terminu.Ask {
+			n, conns := count()
+			ask := &terminu.Ask{Title: "Prune", Verb: "delete", Question: "Delete the " + noun(n) + "?"}
+			if len(conns) > 1 {
+				ask.Details = []string{"In " + plural(len(conns), "context") + "."}
+			}
+			if k == kindVolumes {
+				ask.Details, ask.Warn = append(ask.Details, "What they hold is gone."), []int{len(ask.Details)}
+			}
+			return ask
+		},
+		Do: func() tea.Cmd {
+			_, conns := count()
+			var cmds []tea.Cmd
+			for _, c := range conns {
+				c := c
+				b.working = append(b.working, "Pruning…")
+				key, engine := c.ctx.Key(), c.engine
+				cmds = append(cmds, func() tea.Msg {
+					ctx, cancel := context.WithTimeout(context.Background(), quick)
+					defer cancel()
+					pruned, err := op(ctx, engine)
+					done := "Deleted " + noun(pruned.Count)
+					if pruned.Bytes > 0 {
+						done += ", " + box.HumanSize(pruned.Bytes)
+					}
+					return opMsg{key: key, done: done, fail: "Cannot prune in " + c.ctx.Name, err: err}
+				})
+			}
+			b.showWork()
+			return tea.Batch(cmds...)
+		}}
+}
+
+// shell is [S]hell: a shell in the container, in a terminal popup (tdp
+// terminal): bash where the container has it, sh otherwise. Its engine's own
+// client runs it.
+func (b *boxu) shell() tea.Cmd {
+	it, _, ok := b.currentItem()
+	if !ok || it.c == nil {
+		return nil
+	}
+	command := b.w.ShellCommand(it.c.ctx, it.ct.ID)
+	if !b.w.HasProgram(command[0]) {
+		return b.a.Toast(terminu.Error, "Cannot open a shell in "+it.name+": "+command[0]+" is not on PATH")
+	}
+	b.a.Log(terminu.Info, "Opened a shell in "+it.name)
+	return b.a.OpenTerminal(&terminu.Terminal{Title: "Shell", Subject: it.name, Command: command, Ends: true, Interactive: true})
+}
+
+// published are the ports of a container reachable from outside it, each
+// once.
+func published(ct box.Container) []int {
+	var out []int
+	seen := map[int]bool{}
+	for _, p := range ct.Ports {
+		if p.Public != 0 && !seen[p.Public] {
+			seen[p.Public] = true
+			out = append(out, p.Public)
+		}
+	}
+	return out
+}
+
+// openBrowser is [o]pen in browser: the container's published port on the
+// machine its engine is on; one of several is picked first.
+func (b *boxu) openBrowser() tea.Cmd {
+	it, _, ok := b.currentItem()
+	ports := published(it.ct)
+	if !ok || len(ports) == 0 {
+		return nil
+	}
+	host := "localhost"
+	if !it.c.ctx.Local() {
+		if u, err := url.Parse(it.c.ctx.Address); err == nil && u.Hostname() != "" {
+			host = u.Hostname()
+		}
+	}
+	open := func(port int) tea.Cmd {
+		address := "http://" + host + ":" + strconv.Itoa(port)
+		opener := "xdg-open"
+		if runtime.GOOS == "darwin" {
+			opener = "open"
+		}
+		return func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			lines, err := b.w.Exec(ctx, "", opener, address)
+			return opMsg{done: "Opened " + address, fail: "Cannot open " + address, err: err, lines: lines}
+		}
+	}
+	if len(ports) == 1 {
+		b.working = append(b.working, "")
+		return open(ports[0])
+	}
+	options := make([]string, len(ports))
+	for i, p := range ports {
+		options[i] = host + ":" + strconv.Itoa(p)
+	}
+	return b.a.Select(terminu.Select{Title: "Open in browser", Subject: it.name, Options: options,
+		Done: func(i int) tea.Cmd {
+			b.working = append(b.working, "")
+			return open(ports[i])
+		}})
+}
+
+// composeFiles are the project's compose files, from its containers'
+// labels, and the directory they were run from.
+func (b *boxu) composeFiles(it item) (files []string, dir string) {
+	if it.c == nil {
+		return nil, ""
+	}
+	for _, ct := range it.c.snap.Containers {
+		if ct.Project != it.name {
+			continue
+		}
+		if f := ct.Labels["com.docker.compose.project.config_files"]; f != "" && files == nil {
+			files = strings.Split(f, ",")
+		}
+		if d := ct.Labels["com.docker.compose.project.working_dir"]; d != "" {
+			dir = d
+		}
+	}
+	return files, dir
+}
+
+// hasComposeFiles reports whether the project's compose files are still
+// where its containers say: without them it can be stopped and taken down,
+// not brought up or pulled.
+func (b *boxu) hasComposeFiles(it item) bool {
+	files, _ := b.composeFiles(it)
+	if len(files) == 0 || !it.c.ctx.Local() {
+		return false
+	}
+	for _, f := range files {
+		if !b.w.FileExists(f) {
+			return false
+		}
+	}
+	return true
+}
+
+// compose runs a compose subcommand on the project with its engine's own
+// client, in the background; what it printed goes in an error popup when it
+// fails.
+func (b *boxu) compose(sub, doing, done, fail string) func() tea.Cmd {
+	return func() tea.Cmd {
+		it, _, ok := b.currentItem()
+		if !ok || it.c == nil {
+			return nil
+		}
+		command := append(cli(it.c.ctx), "compose", "-p", it.name)
+		files, dir := b.composeFiles(it)
+		needsFiles := sub == "up" || sub == "pull"
+		if needsFiles {
+			for _, f := range files {
+				command = append(command, "-f", f)
+			}
+		} else {
+			dir = ""
+		}
+		command = append(command, strings.Fields(sub)...)
+		if sub == "up" {
+			command = append(command, "-d")
+		}
+		if !b.w.HasProgram(command[0]) {
+			return b.a.Toast(terminu.Error, "Cannot "+fail+" "+it.name+": "+command[0]+" is not on PATH")
+		}
+		b.working = append(b.working, doing+" "+it.name+"…")
+		b.showWork()
+		key := it.c.ctx.Key()
+		return func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), slow)
+			defer cancel()
+			lines, err := b.w.Exec(ctx, dir, command[0], command[1:]...)
+			return opMsg{key: key, done: done + " " + it.name, fail: "Cannot " + fail + " " + it.name, err: err, lines: lines}
+		}
+	}
+}

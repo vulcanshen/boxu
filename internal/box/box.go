@@ -248,6 +248,25 @@ type Usage struct {
 	Volume                                  map[string]int64 // each volume's size, by name
 }
 
+// Verb is something done to a container or a pod.
+type Verb string
+
+const (
+	Start   Verb = "start"
+	Stop    Verb = "stop"
+	Restart Verb = "restart"
+)
+
+// Pruned is what a prune removed.
+type Pruned struct {
+	Count int
+	Bytes int64
+}
+
+// ErrUnsupported is what an engine answers for something its runtime does
+// not have.
+var ErrUnsupported = errors.New("this runtime cannot do that")
+
 // Engine is a connection to one context.
 type Engine interface {
 	// Info asks the engine who it is; an error is a *Problem.
@@ -265,6 +284,25 @@ type Engine interface {
 	// Usage is how much disk what the engine holds takes; it may take a
 	// while.
 	Usage(ctx context.Context) (Usage, error)
+	// ContainerDo does one thing to a container; RemoveContainer removes it,
+	// stopping it first when it runs.
+	ContainerDo(ctx context.Context, id string, what Verb) error
+	RemoveContainer(ctx context.Context, id string) error
+	// PodDo does one thing to a pod and its containers; RemovePod removes it.
+	PodDo(ctx context.Context, id string, what Verb) error
+	RemovePod(ctx context.Context, id string) error
+	// PullImage pulls an image again by its name; RemoveImage removes one
+	// name of an image, the image with its last; PruneImages removes the
+	// images with no name.
+	PullImage(ctx context.Context, name string) error
+	RemoveImage(ctx context.Context, name string) error
+	PruneImages(ctx context.Context) (Pruned, error)
+	// RemoveNetwork and RemoveVolume remove one nothing uses; the prunes
+	// remove every one nothing uses.
+	RemoveNetwork(ctx context.Context, id string) error
+	PruneNetworks(ctx context.Context) (Pruned, error)
+	RemoveVolume(ctx context.Context, name string) error
+	PruneVolumes(ctx context.Context) (Pruned, error)
 	// Close ends the connection.
 	Close() error
 }

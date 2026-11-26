@@ -10,7 +10,7 @@
 boxu 把你的 container 引擎裡有什麼，一種一種列出來：compose project、pod、container、image、network、volume；cursor
 勾選的每個 context 都列在同一份清單裡。Docker 的 context 它會自己找到（Docker Desktop、OrbStack、Colima、Rancher
 Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。boxu 還在開發中：Docker 已經接上，接下來是 Podman、Apple
-`container`、containerd、CRI-O，以及各種操作。
+`container`、containerd、CRI-O，以及 Monitor 畫面。
 
 ![boxu：左邊是種類，旁邊是 cursor 那個種類的清單，下面是明細](docs/demo.gif)
 
@@ -21,6 +21,8 @@ Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著�
 - **relatives**：一個 container 用了哪些東西（image、network、volume、所屬的 compose project），以及一個 image、network、
   volume 被哪些 container 用。在上面按 `Enter` 就跳到那一項，按 `Esc` 回到原處。
 - **compose project**：在 project 上按 `Enter`，進去看它的 container。
+- **看到就能動手**：container 可以 start、stop、restart、刪除，也可以進 shell、用瀏覽器打開它對外的 port；compose project
+  可以 up、down、restart、pull；image 可以重新 pull、刪除；沒人用的東西可以一個一個刪，或一次清掉。會刪東西的動作都會先問。
 - **一次看好幾個 context**：按 `C` 勾選要看哪些；勾了不只一個時，每份清單都會標出那一列來自哪個 context，兩個 context
   指到同一個引擎時只列一次。
 - **看得出誰在用**：image、network、volume 都寫著有幾個 container 在用，沒人用的那幾列會變暗。
@@ -133,6 +135,12 @@ boxu 自己的鍵：
 | `B`、`M` | 任何地方 | `[B]rowse` 與 `[M]onitor` 畫面 |
 | `C` | 任何地方 | 勾選要看哪些 context |
 | `z` | 任何地方 | 放大：只顯示目前的 panel；再按一次回到全部 |
+| `s`、`t`、`r` | container、pod | start、stop、restart |
+| `S`、`o` | container | 進 container 的 shell；用瀏覽器打開它對外的 port |
+| `U`、`r`、`P` | compose project | up、restart、pull |
+| `P` | image | 重新 pull 這個 image |
+| `x` | 清單 | 刪除，會先問；在 compose project 上是 down（`X` 連 volume 一起刪） |
+| `X` | image、network、volume | 清理：沒有 tag 的 image、沒人用的 network 或 volume 全部刪掉，會先問 |
 | `Enter` | 清單 | 在 compose project 或 pod 上，進去看它的 container（`Esc` 出來）；其他項目則是到它的明細 |
 | `Enter` | 明細 | 在 info 與 log 上，打開來捲動、搜尋（`/`）、複製（`v`、`y`）；在 relatives 的一列上，跳到那一項（`Esc` 回來） |
 
@@ -153,7 +161,9 @@ boxu 讀不了的檔絕不會被蓋掉：它會先問你要不要把檔移成 `.
 
 ## 限制
 
-- boxu 還在開發中：目前只支援 Docker 引擎，而且只能看、還不能操作。
+- boxu 還在開發中：目前只支援 Docker 引擎。
+- 進 container 的 shell、開瀏覽器、compose 的操作，用的是引擎自己的指令（`docker`），`PATH` 上要找得到；compose project 要 up
+  或 pull 時，它的 compose 檔還要在原本的位置。
 - Monitor 畫面目前還是空的。
 - 只支援 macOS 與 Linux（WSL 也可以），沒有 Windows 版。
 

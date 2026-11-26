@@ -10,8 +10,7 @@
 boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
 volumes, from every context you check, in the same lists. It finds Docker's contexts by itself (Docker Desktop,
 OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It is being
-built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next, and so do the
-actions.
+built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next, and so does the Monitor screen.
 
 ![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
 
@@ -24,6 +23,9 @@ actions.
 - **Relatives**: what a container uses (its image, networks, volumes, compose project) and which containers use an
   image, a network or a volume. `Enter` on one takes you to it; `Esc` brings you back.
 - **Compose projects**: `Enter` on a project goes into its containers.
+- **Act on what you see**: start, stop, restart and delete containers, open a shell in one or its published port in
+  the browser; bring a compose project up or down, restart it, pull its images; pull and delete images; delete or
+  prune what nothing uses. Whatever removes something asks first.
 - **Several contexts at once**: `C` checks which contexts to show; with more than one, every list says which context a
   row is from, and an engine two contexts point at is listed once.
 - **What is in use**: images, networks and volumes say how many containers use them; the ones nobody uses are dimmed.
@@ -139,6 +141,12 @@ boxu's own:
 | `B`, `M` | everywhere | The `[B]rowse` and `[M]onitor` screens |
 | `C` | everywhere | Check which contexts to show |
 | `z` | everywhere | Zoom: the focused panel alone; again for all of them |
+| `s`, `t`, `r` | containers, pods | Start, stop, restart |
+| `S`, `o` | containers | A shell in the container; its published port in the browser |
+| `U`, `r`, `P` | compose projects | Up, restart, pull the images |
+| `P` | images | Pull the image again |
+| `x` | the list | Delete, after asking; on a compose project, take it down (`X` takes its volumes too) |
+| `X` | images, networks, volumes | Prune: delete every image with no tag, every network or volume nothing uses, after asking |
 | `Enter` | the list | On a compose project or a pod, go into its containers (`Esc` comes back out); on anything else, go to its details |
 | `Enter` | the details | On the info and the log, open them to scroll, search (`/`) and copy (`v`, `y`); on a relative, go to it (`Esc` goes back) |
 
@@ -160,7 +168,9 @@ A file boxu cannot read is never overwritten: boxu asks to move it aside to `.ba
 
 ## Limits
 
-- boxu is being built: only Docker engines for now, and it shows what they hold without acting on it yet.
+- boxu is being built: only Docker engines for now.
+- A shell in a container, the browser and the compose actions run the engine's own client (`docker`), which must be on
+  `PATH`; bringing a compose project up or pulling its images also needs its compose file where it was.
 - The Monitor screen is still empty.
 - macOS and Linux only (WSL too); there is no Windows build.
 

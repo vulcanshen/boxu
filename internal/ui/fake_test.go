@@ -24,6 +24,8 @@ type fakeEngine struct {
 	err   error // what Info and Snapshot answer instead, when set
 	logs  map[string]string
 	usage box.Usage
+	done  []string // what boxu asked it to do
+	opErr error    // what it answers to that
 }
 
 func (f *fakeEngine) set(change func(*fakeEngine)) {
@@ -58,6 +60,55 @@ func (f *fakeEngine) Usage(context.Context) (box.Usage, error) {
 	return f.usage, f.err
 }
 
+// did records what boxu asked the engine to do and answers f.opErr.
+func (f *fakeEngine) did(what string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.done = append(f.done, what)
+	return f.opErr
+}
+
+// asked is what boxu asked the engine to do so far.
+func (f *fakeEngine) asked() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return strings.Join(f.done, "; ")
+}
+
+func (f *fakeEngine) ContainerDo(_ context.Context, id string, what box.Verb) error {
+	return f.did(string(what) + " " + id)
+}
+func (f *fakeEngine) RemoveContainer(_ context.Context, id string) error {
+	return f.did("remove " + id)
+}
+func (f *fakeEngine) PodDo(_ context.Context, id string, what box.Verb) error {
+	return f.did("pod " + string(what) + " " + id)
+}
+func (f *fakeEngine) RemovePod(_ context.Context, id string) error {
+	return f.did("pod remove " + id)
+}
+func (f *fakeEngine) PullImage(_ context.Context, name string) error {
+	return f.did("pull " + name)
+}
+func (f *fakeEngine) RemoveImage(_ context.Context, name string) error {
+	return f.did("image remove " + name)
+}
+func (f *fakeEngine) PruneImages(context.Context) (box.Pruned, error) {
+	return box.Pruned{Count: 2, Bytes: 5_000_000}, f.did("image prune")
+}
+func (f *fakeEngine) RemoveNetwork(_ context.Context, id string) error {
+	return f.did("network remove " + id)
+}
+func (f *fakeEngine) PruneNetworks(context.Context) (box.Pruned, error) {
+	return box.Pruned{Count: 1}, f.did("network prune")
+}
+func (f *fakeEngine) RemoveVolume(_ context.Context, name string) error {
+	return f.did("volume remove " + name)
+}
+func (f *fakeEngine) PruneVolumes(context.Context) (box.Pruned, error) {
+	return box.Pruned{Count: 1, Bytes: 52_000_000}, f.did("volume prune")
+}
+
 func (f *fakeEngine) Close() error { return nil }
 
 // fakeWorld is a machine of the test's own: its contexts and their engines,
@@ -66,6 +117,12 @@ type fakeWorld struct {
 	dir      string
 	contexts []box.Context
 	engines  map[string]*fakeEngine // by context key
+
+	ran        []string // the programs boxu ran: "<dir> $ <command line>"
+	execLines  []string // what they print
+	execErr    error    // how they end
+	noPrograms bool     // nothing is on PATH
+	missing    map[string]bool
 }
 
 var testNow = time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
@@ -81,6 +138,16 @@ func (f *fakeWorld) world() World {
 			return nil, &box.Problem{State: box.NotRunning, Why: "nothing answers at " + c.Address, Fix: "Start the engine"}
 		},
 		Now: func() time.Time { return testNow },
+		Exec: func(_ context.Context, dir, name string, args ...string) ([]string, error) {
+			f.ran = append(f.ran, strings.TrimSpace(dir+" $ "+name+" "+strings.Join(args, " ")))
+			return f.execLines, f.execErr
+		},
+		HasProgram: func(name string) bool { return !f.noPrograms },
+		FileExists: func(path string) bool { return !f.missing[path] },
+		// A shell of the test's own: nothing of the machine's is run.
+		ShellCommand: func(c box.Context, id string) []string {
+			return []string{"sh", "-c", "echo in " + id + " of " + c.Name + "; sleep 30"}
+		},
 	}
 }
 

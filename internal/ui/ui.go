@@ -52,6 +52,7 @@ type boxu struct {
 	info      *terminu.Pager           // [3] INFO
 	relatives *terminu.List            // [3] RELATIVES
 	tab       int                      // the tab of [3] the user last chose
+	logErr    string                   // why the log [3] follows cannot be read
 	logPager  *terminu.Pager           // [3] LOG
 
 	items    map[string]item // what each row of [2] stands for, by the row's ID

@@ -100,7 +100,9 @@ func Argv(c box.Context, tty bool, args ...string) []string {
 	}
 	out := append([]string(nil), h.ssh...)
 	if tty {
-		out = append(out, "-t")
+		// What the user types into: the cells an icon and a powerline symbol
+		// take here go along, for a family app run there (tdp E5).
+		out = append(out, "-t", "-o", "SendEnv=LC_TERMINU_ICON_WIDTH LC_TERMINU_POWERLINE_WIDTH")
 	}
 	return append(out, "--", h.name, quoted(argv))
 }
@@ -191,7 +193,7 @@ func (e *engine) problem(err error, stderr string) error {
 		return &box.Problem{State: box.Denied, Why: "no permission to use " + e.host.socket + " " + there, Fix: fix}
 	case strings.Contains(low, "connection refused") || strings.Contains(low, "no such file") || strings.Contains(low, "is not running") ||
 		strings.Contains(low, "deadline exceeded") || strings.Contains(low, "cannot connect"):
-		return &box.Problem{State: box.NotRunning, Why: "nothing answers at " + e.host.socket + " " + there, Fix: "Start the engine (" + e.start + ")"}
+		return &box.Problem{State: box.NotRunning, Why: "nothing answers at " + e.host.socket + " " + there, Fix: "Start the engine (`" + e.start + "`)"}
 	}
 	return errors.New(why)
 }

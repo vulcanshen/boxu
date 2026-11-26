@@ -152,6 +152,11 @@ func (g *grid) follow(cl *cell, engine box.Engine, id string, tail bool) tea.Cmd
 func waitMonLog(pin store.Pin, gen int, ch <-chan string) tea.Cmd {
 	return func() tea.Msg {
 		msg := waitLog(gen, ch)().(logMsg)
+		for i, line := range msg.lines {
+			if strings.HasPrefix(line, logFailed) { // a cell is not a panel: it says it where the log would be
+				msg.lines[i] = "\x1b[38;2;243;139;168mCannot read the log: " + strings.TrimPrefix(line, logFailed) + "\x1b[39m"
+			}
+		}
 		return monLogMsg{pin: pin, gen: gen, lines: msg.lines, ch: msg.ch, done: msg.done}
 	}
 }
@@ -192,6 +197,9 @@ func (g *grid) title(cl *cell) string {
 // Draw draws the page the focused cell is on: one cell fills it, two are
 // side by side, three are two over one, four are two by two.
 func (g *grid) Draw(w, h int, focused bool) []string {
+	if len(g.cells) == 0 && len(g.b.pins) > 0 {
+		return terminu.EmptyState(w, h, "No pinned container is running", "Press [B] for Browse to start one, or [P] to unpin them all")
+	}
 	if len(g.cells) == 0 {
 		return terminu.EmptyState(w, h, "Nothing pinned", "Press [B] for Browse, then [p] on a container to pin it here")
 	}
@@ -357,12 +365,16 @@ func (g *grid) MoveKeys() []terminu.KeyRow {
 	if len(g.cells) < 2 {
 		return nil
 	}
-	return []terminu.KeyRow{
+	rows := []terminu.KeyRow{
 		{Key: "h|l", Desc: "the log on the left, on the right; past the edge, the page before, after"},
 		{Key: "j|k", Desc: "the log below, above"},
-		{Key: "u|d", Desc: "the page before, after", Disabled: g.pages() < 2},
-		{Key: "gg|G", Desc: "the first page, the last", Disabled: g.pages() < 2},
 	}
+	if g.pages() > 1 { // one page: no page to turn to, no row (tdp M6)
+		rows = append(rows,
+			terminu.KeyRow{Key: "u|d", Desc: "the page before, after"},
+			terminu.KeyRow{Key: "gg|G", Desc: "the first page, the last"})
+	}
+	return rows
 }
 
 // reorder moves cell i to place j among the cells and keeps the pins so:

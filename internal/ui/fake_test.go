@@ -18,14 +18,15 @@ import (
 // gave it. It has no event stream, so boxu reads it again on its timer, which
 // the test's clock moves (App.Tick).
 type fakeEngine struct {
-	mu    sync.Mutex
-	info  box.Info
-	snap  box.Snapshot
-	err   error // what Info and Snapshot answer instead, when set
-	logs  map[string]string
-	usage box.Usage
-	done  []string // what boxu asked it to do
-	opErr error    // what it answers to that
+	mu     sync.Mutex
+	info   box.Info
+	snap   box.Snapshot
+	err    error // what Info and Snapshot answer instead, when set
+	logs   map[string]string
+	logErr error // what Logs answers instead, when set
+	usage  box.Usage
+	done   []string // what boxu asked it to do
+	opErr  error    // what it answers to that
 }
 
 func (f *fakeEngine) set(change func(*fakeEngine)) {
@@ -52,8 +53,11 @@ func (f *fakeEngine) Events(context.Context) (<-chan struct{}, error) { return n
 // container's does, until ctx is done.
 func (f *fakeEngine) Logs(ctx context.Context, id string, _ int) (io.ReadCloser, error) {
 	f.mu.Lock()
-	text := f.logs[id]
+	text, err := f.logs[id], f.logErr
 	f.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
 	r, w := io.Pipe()
 	go func() {
 		io.WriteString(w, text)

@@ -126,9 +126,9 @@ func (e *Engine) problem(err error) error {
 		}
 		return &box.Problem{State: box.Denied, Why: "no permission to use " + e.address, Fix: fix}
 	case errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) || e.podman && errors.Is(err, io.ErrUnexpectedEOF):
-		fix := "Start the engine (Docker Desktop, OrbStack, colima start, systemctl start docker)"
+		fix := "Start the engine (Docker Desktop, OrbStack, `colima start`, `systemctl start docker`)"
 		if e.podman {
-			fix = "Start the engine (podman machine start, systemctl --user start podman.socket)"
+			fix = "Start the engine (`podman machine start`, `systemctl --user start podman.socket`)"
 		}
 		return &box.Problem{State: box.NotRunning, Why: "nothing answers at " + e.address, Fix: fix}
 	case errors.Is(err, context.DeadlineExceeded):

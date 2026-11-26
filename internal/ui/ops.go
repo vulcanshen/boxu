@@ -112,9 +112,16 @@ func (b *boxu) gotOp(msg opMsg) tea.Cmd {
 	case msg.err == nil:
 		cmds = append(cmds, b.a.Toast(terminu.Success, msg.done))
 	case len(msg.lines) > 0:
-		// A program's own words: more than a toast holds, and what to read
-		// before trying again (tdp toast.1).
-		cmds = append(cmds, b.a.Error(msg.fail, msg.lines...))
+		// A program's own words (tdp components.5): the line that says why in
+		// the error popup, all it printed in the App Log.
+		why := msg.lines[len(msg.lines)-1]
+		for _, line := range msg.lines {
+			if strings.TrimSpace(line) != "" {
+				why = line
+				b.a.Log(terminu.Info, line)
+			}
+		}
+		cmds = append(cmds, b.a.Error(msg.fail, why))
 	default:
 		cmds = append(cmds, b.a.Toast(terminu.Error, msg.fail+": "+box.AsProblem(msg.err).Why))
 	}
@@ -346,7 +353,10 @@ func (b *boxu) shell() tea.Cmd {
 		return b.a.Toast(terminu.Error, "Cannot open a shell in "+it.name+": "+command[0]+" is not on PATH")
 	}
 	b.a.Log(terminu.Info, "Opened a shell in "+it.name)
-	return b.a.OpenTerminal(&terminu.Terminal{Title: "Shell", Subject: it.name, Command: command, Ends: true, Interactive: true})
+	// A shell reached over ssh takes the cells along in these (tdp E5); the
+	// client asks ssh to send them.
+	env := []string{terminu.RemoteIconWidth + "=" + strconv.Itoa(terminu.IconWidth()), terminu.RemotePowerlineWidth + "=" + strconv.Itoa(terminu.PowerlineWidth())}
+	return b.a.OpenTerminal(&terminu.Terminal{Title: "Shell", Subject: it.name, Command: command, Env: env, Ends: true, Interactive: true})
 }
 
 // published are the ports of a container reachable from outside it, each

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -259,6 +260,21 @@ func TestLog(t *testing.T) {
 			t.Error("the log of the container before is still there")
 		}
 	})
+}
+
+// A log that cannot be read: [3] says so in its place, with what to do, and
+// an Error toast tells it (tdp panel.15, F5).
+func TestLogCannotBeRead(t *testing.T) {
+	f := shop(t.TempDir())
+	f.engines["docker/orbstack"].logErr = errors.New("the container has no log driver")
+	_, d := startBoxu(t, f, 120, 40, "Cannot read the log of")
+	if !d.Has("Cannot read the log of api: the container has no log driver") || !d.Has("Move to another container and back to try again") {
+		t.Error("[3] does not say that the log cannot be read and what to do")
+	}
+	d.Press("!")
+	if !d.Has("ERR") || !d.Has("Cannot read the log of api") {
+		t.Error("the App Log does not have the error")
+	}
 }
 
 // z draws the focused panel alone; z again brings the others back (tdp

@@ -1,0 +1,88 @@
+spec: 8
+tasks:
+  - id: 1
+    accepted: true
+  - id: 2
+    accepted: true
+  - id: 3
+    accepted: true
+  - id: 4
+    accepted: true
+  - id: 5
+    accepted: true
+  - id: 6
+    accepted: true
+  - id: 7
+    accepted: true
+  - id: 8
+    accepted: true
+  - id: 9
+    accepted: true
+  - id: 10
+    accepted: true
+  - id: 11
+    accepted: true
+  - id: 12
+    accepted: true
+  - id: 13
+    accepted: true
+  - id: 14
+    accepted: true
+  - id: 15
+    accepted: true
+  - id: 16
+    accepted: true
+  - id: 17
+    accepted: true
+  - id: 18
+    accepted: true
+  - id: 19
+    accepted: true
+  - id: 20
+    accepted: true
+  - id: 21
+    accepted: true
+  - id: 22
+    accepted: true
+  - id: 23
+    accepted: true
+  - id: 24
+    accepted: true
+  - id: 25
+    accepted: true
+  - id: 26
+    accepted: true
+  - id: 27
+    accepted: true
+  - id: 28
+    accepted: true
+  - id: 29
+    accepted: true
+  - id: 30
+    accepted: true
+  - id: 31
+    accepted: true
+  - id: 33
+    accepted: true
+  - id: 34
+    accepted: true
+  - id: 35
+    accepted: true
+  - id: 36
+    accepted: false
+    reason: "tdp 不清楚：pin 指到的 context 或 container 不在時留著、不警告；E3 寫指到 app 外面不在的一筆要警告並拿掉，但 pin 就是等同名的 container 回來，這種資料算不算，E3 沒寫；已回報 tdp，等回覆"
+  - id: 37
+    accepted: false
+    reason: "違反：在 [1] PINS 上 1–9 跳頁（tdp K1「app 不能在 panel 上把數字登記成熱鍵」，tdp 沒有放行）；已回報 tdp，等回覆"
+  - id: 38
+    accepted: true
+  - id: 39
+    accepted: true
+  - id: 40
+    accepted: true
+  - id: 41
+    accepted: true
+  - id: 42
+    accepted: true
+  - id: 43
+    accepted: true

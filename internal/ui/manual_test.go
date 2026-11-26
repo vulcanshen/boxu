@@ -41,9 +41,20 @@ func TestAddContext(t *testing.T) {
 		if !d.Has("e:error") || !d.Has("NEW CONTEXT") {
 			t.Fatal("Save took a context with no name and no address")
 		}
-		d.Press("Enter") // the focus is on the first field that is wrong, Name
+		d.Press("Enter", "Enter") // the focus is on the first field that is wrong, Name: Enter on it empty is held (tdp K3)
+		if !d.Has("A context needs a name") || !d.Has("Enter:set") {
+			t.Fatal("an empty name got past its input popup")
+		}
 		d.Type("staging")
 		d.Press("Enter", "j", "j", "j", "j", "j", "Enter") // past the four runtimes to Address
+		d.Type("10.0.0.9")
+		d.Press("Enter") // not an address: held in the input popup (tdp form.16)
+		if !d.Has("An address starts with unix://, tcp:// or ssh://") || !d.Has("ADDRESS") {
+			t.Fatal("an address with no scheme got past its input popup")
+		}
+		for range "10.0.0.9" {
+			d.Press("Backspace")
+		}
 		d.Type("tcp://10.0.0.9:2375")
 		d.Press("Enter", "Tab", "h", "Enter") // Test, left of Save
 		waitFor(t, d, "staging answers: docker 27.1.0")

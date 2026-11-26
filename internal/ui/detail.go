@@ -168,6 +168,9 @@ func (b *boxu) showDetail() {
 			b.logPager.EmptyFact, b.logPager.EmptyHint = "No log yet", ""
 			b.queue(b.followLog(it))
 		}
+		if b.logErr != "" {
+			b.pDetail.Fail = &terminu.Failure{Fact: b.logErr, Hint: "Move to another container and back to try again"}
+		}
 	default:
 		b.setInfo(b.infoLines(it))
 		b.pDetail.Body = b.info
@@ -509,6 +512,10 @@ func (b *boxu) followLog(it item) tea.Cmd {
 	return waitLog(gen, streamLog(ctx, engine, id, logTail))
 }
 
+// logFailed starts the one line streamLog sends when the log cannot be read:
+// why, after it. No line of a log starts with a NUL.
+const logFailed = "\x00"
+
 // streamLog sends a container's log a line at a time, from its last tail
 // lines on, until ctx is done or the log ends; then it closes the channel.
 func streamLog(ctx context.Context, engine box.Engine, id string, tail int) <-chan string {
@@ -518,7 +525,7 @@ func streamLog(ctx context.Context, engine box.Engine, id string, tail int) <-ch
 		r, err := engine.Logs(ctx, id, tail)
 		if err != nil {
 			select {
-			case ch <- "\x1b[38;2;243;139;168mCannot read the log: " + box.AsProblem(err).Why + "\x1b[39m":
+			case ch <- logFailed + box.AsProblem(err).Why:
 			case <-ctx.Done():
 			}
 			return
@@ -564,6 +571,13 @@ func (b *boxu) gotLog(msg logMsg) tea.Cmd {
 	if msg.gen != b.logGen {
 		return nil
 	}
+	if n := len(msg.lines); n > 0 && strings.HasPrefix(msg.lines[n-1], logFailed) {
+		// The log cannot be read: [3] says so in its place, a toast and the
+		// App Log tell the error (tdp panel.15, F5).
+		b.logErr = "Cannot read the log of " + b.pDetail.Name + ": " + strings.TrimPrefix(msg.lines[n-1], logFailed)
+		b.showDetail()
+		return b.flush(b.a.Toast(terminu.Error, b.logErr))
+	}
 	if len(msg.lines) > 0 {
 		b.logPager.Append(msg.lines...)
 		if all := b.logPager.Lines(); len(all) > logKeep {
@@ -583,7 +597,7 @@ func (b *boxu) stopLog() {
 		b.logStop = nil
 	}
 	b.logGen++
-	b.logOf = ""
+	b.logOf, b.logErr = "", ""
 }
 
 // itemMoved runs as [2]'s cursor comes to another item: [3] shows it in the

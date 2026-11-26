@@ -190,7 +190,7 @@ func TestProblems(t *testing.T) {
 	c := box.Context{Name: "default", Runtime: box.Containerd, Address: "unix:///run/containerd/containerd.sock", Namespace: "default"}
 	for script, want := range map[string]box.Problem{
 		`echo 'level=fatal msg="cannot access containerd socket \"/run/containerd/containerd.sock\": no such file or directory"' >&2; exit 1`: {
-			State: box.NotRunning, Why: "nothing answers at /run/containerd/containerd.sock on this machine", Fix: "Start the engine (systemctl start containerd)"},
+			State: box.NotRunning, Why: "nothing answers at /run/containerd/containerd.sock on this machine", Fix: "Start the engine (`systemctl start containerd`)"},
 		`echo 'level=fatal msg="rootless containerd not running? (hint: use containerd-rootless-setuptool.sh): permission denied"' >&2; exit 1`: {
 			State: box.Denied, Why: "no permission to use /run/containerd/containerd.sock on this machine", Fix: "Run boxu with sudo"},
 		`exit 127`: {State: box.Unreachable, Why: "nerdctl is not on this machine", Fix: "Install nerdctl there: boxu reads the engine through it"},
@@ -215,7 +215,7 @@ func TestArgv(t *testing.T) {
 			box.Context{Runtime: box.Containerd, Address: "unix:///run/containerd/containerd.sock", Namespace: "buildkit"}, true, "exec", "-it", "c1", "sh"),
 		"crictl --runtime-endpoint unix:///var/run/crio/crio.sock exec -it c1 sh": Argv(
 			box.Context{Runtime: box.CRIO, Address: "unix:///var/run/crio/crio.sock"}, true, "exec", "-it", "c1", "sh"),
-		"ssh -o BatchMode=yes -o ConnectTimeout=10 -p 2222 -t -- me@box|nerdctl --address /run/c.sock exec -it c1 sh -c 'a && b'": Argv(
+		"ssh -o BatchMode=yes -o ConnectTimeout=10 -p 2222 -t -o SendEnv=LC_TERMINU_ICON_WIDTH LC_TERMINU_POWERLINE_WIDTH -- me@box|nerdctl --address /run/c.sock exec -it c1 sh -c 'a && b'": Argv(
 			box.Context{Runtime: box.Containerd, Address: "ssh://me@box:2222/run/c.sock"}, true, "exec", "-it", "c1", "sh", "-c", "a && b"),
 		"ssh -o BatchMode=yes -o ConnectTimeout=10 -- box|crictl --runtime-endpoint unix:///var/run/crio/crio.sock ps": Argv(
 			box.Context{Runtime: box.CRIO, Address: "ssh://box/var/run/crio/crio.sock"}, false, "ps"),

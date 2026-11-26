@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -75,6 +76,12 @@ func (b *boxu) contextForm(old *box.Context) tea.Cmd {
 	nameField := &terminu.FormField{Label: "Name", Value: func() string { return c.Name }, Empty: "not set",
 		Edit: func() terminu.Input {
 			return terminu.TextInput{Title: "Name", Prompt: "What to call this context", Verb: "set", Old: c.Name, MaxLen: 40,
+				Check: func(v string) error { // a field that cannot be empty: held here too (tdp K3)
+					if strings.TrimSpace(v) == "" {
+						return errors.New("A context needs a name")
+					}
+					return nil
+				},
 				Done: func(v string) tea.Cmd { c.Name = strings.TrimSpace(v); return nil }}
 		},
 		Check: func() string {
@@ -91,15 +98,27 @@ func (b *boxu) contextForm(old *box.Context) tea.Cmd {
 	address := &terminu.FormField{Label: "Address", Stacked: true, Value: func() string { return c.Address }, Empty: "not set",
 		Edit: func() terminu.Input {
 			return terminu.TextInput{Title: "Address", Prompt: "unix://, tcp:// or ssh://", Verb: "set", Old: c.Address,
+				// The field's own rule, held here: a value that is not an
+				// address does not reach the form (tdp form.16).
+				Check: func(v string) error {
+					v = strings.TrimSpace(v)
+					if v == "" {
+						return errors.New("A context needs an address")
+					}
+					for _, scheme := range []string{"unix://", "tcp://", "ssh://"} {
+						if strings.HasPrefix(v, scheme) && len(v) > len(scheme) {
+							return nil
+						}
+					}
+					return errors.New("An address starts with unix://, tcp:// or ssh://")
+				},
 				Done: func(v string) tea.Cmd { c.Address = strings.TrimSpace(v); return nil }}
 		},
 		Check: func() string {
-			for _, scheme := range []string{"unix://", "tcp://", "ssh://"} {
-				if strings.HasPrefix(c.Address, scheme) && len(c.Address) > len(scheme) {
-					return ""
-				}
+			if c.Address == "" {
+				return "A context needs an address"
 			}
-			return "An address starts with unix://, tcp:// or ssh://"
+			return ""
 		}}
 	namespace := &terminu.FormField{Label: "Namespace", Value: func() string { return c.Namespace }, Empty: "default",
 		Disabled: func() bool { return store.Addable[runtime.Selected] != box.Containerd },

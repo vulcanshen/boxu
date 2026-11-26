@@ -342,6 +342,20 @@ func TestMoveToStartAndUnpin(t *testing.T) {
 	}
 }
 
+// With pins and none of their containers running, the Monitor says that,
+// not that nothing is pinned (tdp screen.8).
+func TestMonitorNothingRunning(t *testing.T) {
+	f := fleet(t, 2, 2)
+	cts := f.engines["docker/orbstack"].snap.Containers
+	for i := range cts {
+		cts[i].State = "exited"
+	}
+	d := monitor(t, f, 100, 36)
+	if !d.Has("No pinned container is running") || !d.Has("Press [B] for Browse to start one, or [P] to unpin them all") || d.Has("Nothing pinned") {
+		t.Error("the Monitor does not say that the pinned containers are not running")
+	}
+}
+
 // P takes every pin off after asking; with nothing pinned it is off.
 func TestUnpinAll(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {

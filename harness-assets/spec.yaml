@@ -5,7 +5,7 @@ tasks:
   - id: 1
     spec: 5
     request: 多畫面 app：Browse 與 Monitor 兩個畫面用 chip 列切換；Browse 是三個 panel，上排 [1] KINDS（小欄）＋ [2] 清單，下排 [3] 全寬
-    tdp: [tdp screen.1, tdp screen.2, tdp screen.3, tdp screen.5, tdp L1, tdp L3, tdp L5, tdp K1, tdp K2, tdp M4, tdp panel.1, tdp panel.13, tdp P3]
+    tdp: [tdp screen.1, tdp screen.2, tdp screen.3, tdp screen.5, tdp L1, tdp L3, tdp L5, tdp K1, tdp K2, tdp M4, tdp panel.1, tdp panel.13, tdp P3, tdp panel.4, tdp K3, tdp K12]
     remark:
       - |
         Browse 的預設版面（Screen.Layout），上下 4:6（user 2026-11-26 看過成品確認；之後使用者可以用 screen.9 的鍵自己調）：
@@ -39,7 +39,7 @@ tasks:
   - id: 4
     spec: 1
     request: 不用資料庫；手動加的 context、勾選了哪些 context、Monitor 的 pin 和順序、panel 線的位置都存成檔
-    tdp: [tdp E2, tdp E3, tdp confirm, tdp toast]
+    tdp: [tdp E2, tdp E3, tdp confirm, tdp toast, tdp note.7]
     remark:
       - |
         idea.md 寫「手動加的 context 存 config.yaml、pin 存 state.yaml」；tdp E3 用「刪掉會怎樣」分，使用者寫給 app 用的清單是資料
@@ -52,7 +52,7 @@ tasks:
   - id: 5
     spec: 1
     request: 自動偵測 Docker 的 context（~/.docker/contexts/、DOCKER_HOST、預設 socket），含 Docker Desktop、OrbStack、Colima、Rancher Desktop、ssh 遠端；每個 context 有連線狀態：已連上／沒在跑／權限不足／連不上，附怎麼解
-    tdp: [tdp P5, tdp panel.15, tdp F5, tdp note]
+    tdp: [tdp P5, tdp panel.15, tdp F5, tdp note, tdp toast]
     remark:
       - 功能邏輯（tdp P5）：不依賴 Docker SDK，直接對 socket 講 Docker Engine API（HTTP over unix／tcp）；ssh:// 的 context 用 `ssh <host> docker system dial-stdio` 當連線。理由：只用到十來個端點，少一大包相依，Podman 的相容 API 與 libpod API 也走同一個 client
       - 開啟時、按 [C] 時、切到 Contexts 種類時重新偵測；結果與每個 context 的狀態變化記進 App Log（背景做的事）
@@ -60,7 +60,7 @@ tasks:
   - id: 6
     spec: 7
     request: "可以複選 context：C 打開勾選選單，可以全選，記住勾選；chip 列右邊寫 [C]ontext: orbstack +2；第一次開啟勾存在而且連得上的"
-    tdp: [tdp screen.4, tdp checkbox, tdp finder, tdp M4, tdp M5, tdp L2, tdp P3]
+    tdp: [tdp screen.4, tdp checkbox, tdp finder, tdp M4, tdp M5, tdp L2, tdp P3, tdp toast, tdp screen.8, tdp E3]
     remark:
       - "第一次開啟（state.yaml 沒有 contexts）：偵測到的每個 context 都試連一次，連上的勾著、連不上的拿掉勾；連不上的不跳 toast（不是使用者勾的，沒有東西壞掉），App Log 記一筆 INFO 寫原因；用 ssh 的也試（BatchMode，不會問密碼）。使用者按 C 選過之前不寫檔，所以每次啟動都重新試"
       - "[C]ontext 是 global operation（不屬於任何 panel），開 checkbox popup（清單加搜尋，`Space` 勾、`Enter` 確定整組）；選項寫 context 名稱與 runtime"
@@ -93,7 +93,7 @@ tasks:
   - id: 10
     spec: 1
     request: "Compose 清單：NAME、CONTEXT、STATUS（3/4 running）、COMPOSE FILE、CREATED；Enter 往下鑽到它的 container"
-    tdp: [tdp panel.5, tdp panel.10, tdp K3, tdp K4, tdp T1, tdp P5]
+    tdp: [tdp panel.5, tdp panel.10, tdp K3, tdp K4, tdp T1, tdp P5, tdp panel.14]
     remark:
       - project 從 container 的 label com.docker.compose.project 算出來；COMPOSE FILE 取 com.docker.compose.project.config_files
       - 鑽進去照 tdp panel.10：[2] 換成那個 project 的 container（欄位同 Containers），label 照舊是 COMPOSE，位置列寫 project 的名稱、前面是 Compose 的 icon；Esc 回上一層、cursor 停在剛出來的那一個
@@ -114,7 +114,7 @@ tasks:
   - id: 13
     spec: 1
     request: "[3] 的 info 分頁：Container、Image、Network、Volume、Compose、Pod、Context 各一份"
-    tdp: [tdp panel.13, tdp panel.5, tdp panel.15, tdp P5, tdp components.5]
+    tdp: [tdp panel.13, tdp panel.5, tdp panel.15, tdp P5, tdp components.5, tdp K3, tdp note.2, tdp screen.8]
     remark:
       - "info 是唯讀的 `label  值` 兩欄，用 Pager 畫（沒有 cursor，j|k 捲動）；label Blue、大寫（tdp components.4：欄名大寫）。放什麼、什麼順序 idea.md 待定，先照清單 API 就拿得到、最常看的：name、ID、context、image、command、state、created、owner、ports、networks、mounts、labels；env 要另外問引擎一次，先不放"
       - "info 上的 Enter：同樣的內容開成 viewer，可以捲動、搜尋、選取複製（tdp K3：內容區的 Enter 由 app 決定）；長的值在 panel 裡被截掉時，viewer 裡會折行"
@@ -122,7 +122,7 @@ tasks:
   - id: 14
     spec: 1
     request: "[3] 的 relatives 分頁：container 列出它的 image、network、volume 與所屬的 compose project 或 pod；image、network、volume 列出在用它的 container；在上面按 Enter，[1]、[2] 跳到那個物件的種類和那一列，Esc 退回原位"
-    tdp: [tdp panel.5, tdp panel.11, tdp panel.14, tdp K3, tdp K4, tdp P5]
+    tdp: [tdp panel.5, tdp panel.11, tdp panel.14, tdp K3, tdp K4, tdp P5, tdp toast, tdp panel.13]
     remark:
       - relatives 是一般清單，分組（tdp panel.11）：IMAGE、NETWORKS、VOLUMES、COMPOSE／POD，或 CONTAINERS；欄位 NAME、DETAIL
       - "Enter 是使用者預期會換的動作（tdp K3）：[1]、[2] 換到那一項（先清掉 [2] 的篩選，tdp panel.14），focus 留在 [3]，[3] 跟著換成新那一項的 relatives；來的路記成一疊，[3] 上的 Esc 一次退一步（tdp K4 的「上一層」），EscDesc 寫 back to where you came from"
@@ -130,7 +130,7 @@ tasks:
   - id: 15
     spec: 1
     request: "[3] 的 log 分頁（只有 container）：跟著最新的一行、往上捲就暫停、G 再跟上"
-    tdp: [tdp T2, tdp panel.13, tdp panel.15, tdp K3, tdp note, tdp components.5, tdp E3]
+    tdp: [tdp T2, tdp panel.13, tdp panel.15, tdp K3, tdp note, tdp components.5, tdp E3, tdp note.2, tdp F5]
     remark:
       - Pager＋Follow、Panel.Stream（串流內容失焦不變暗）；[2] 的 cursor 換 container 時換一條串流，先放最後 200 行
       - "log 分頁上的 Enter：開可捲動、可搜尋、可選取複製的 viewer（tdp K3：內容區的 Enter 由 app 決定）"
@@ -138,7 +138,7 @@ tasks:
   - id: 16
     spec: 1
     request: z 放大目前的 panel
-    tdp: [tdp screen.6, tdp P5, tdp M5]
+    tdp: [tdp screen.6, tdp P5, tdp M5, tdp M4]
     remark:
       - "`[z]oom` 是 global operation；照 screen.6 的預設：只畫有 focus 的 panel，Tab、數字鍵照樣換，再按一次還原。lib 的 ForceNarrow 就是這個畫法"
   - id: 17
@@ -157,7 +157,7 @@ tasks:
   - id: 19
     spec: 1
     request: 勾兩個以上 context 時各清單多一欄 CONTEXT（前面放 runtime 的圖示），出現了就保留；同一個引擎被兩個 context 指到只列一次；連不上的 context 在清單上方標一列錯誤，其他照常顯示
-    tdp: [tdp panel.5, tdp panel.1, tdp panel.15, tdp F5, tdp note.7, tdp P5]
+    tdp: [tdp panel.5, tdp panel.1, tdp panel.15, tdp F5, tdp note.7, tdp P5, tdp toast]
     remark:
       - 用引擎自己回報的 ID（Docker 的 /info ID）去重，留下勾選順序在前面的那個 context
       - |
@@ -176,7 +176,7 @@ tasks:
   - id: 21
     spec: 1
     request: "Containers 的操作：start、stop、restart、刪除（先問）"
-    tdp: [tdp M2, tdp M3, tdp M5, tdp M6, tdp K12, tdp K13, tdp F6, tdp confirm, tdp toast, tdp T1, tdp note]
+    tdp: [tdp M2, tdp M3, tdp M5, tdp M6, tdp K12, tdp K13, tdp F6, tdp confirm, tdp toast, tdp T1, tdp note, tdp panel.10]
     remark:
       - "`[s]tart`、`S[t]op`、`[r]estart`、`[x] Delete`（問 `Delete <name>?`，在跑的寫出會先停掉）；現在做不了的停用（在跑的不能 start）"
       - Pin to monitor 要有 Monitor 才看得到、拿得掉，搬到 task 36 跟 pin 一起做
@@ -184,20 +184,20 @@ tasks:
   - id: 22
     spec: 1
     request: "Containers 的 [S]hell：在 boxu 裡開終端機"
-    tdp: [tdp terminal, tdp K10, tdp F7, tdp T1, tdp M5, tdp E5]
+    tdp: [tdp terminal, tdp K10, tdp F7, tdp T1, tdp M5, tdp E5, tdp toast, tdp note.7]
     remark:
       - terminal popup（互動 terminal，Alt-Esc:exit 結束它），跑 `docker --context <ctx> exec -it <id> sh -c …`（container 裡有 bash 就用 bash）；各 runtime 用自己的 CLI（podman、nerdctl、crictl、container）；只有在跑的 container 能開
       - 開 shell 清掉 source（tdp T1）
   - id: 23
     spec: 1
     request: container 有對外 port 時，在瀏覽器打開 localhost:port
-    tdp: [tdp M5, tdp M6, tdp select, tdp P5]
+    tdp: [tdp M5, tdp M6, tdp select, tdp P5, tdp toast, tdp F5]
     remark:
       - "`[o]pen in browser`：沒有對外 port 時那一列不出現（對象不存在）；只有一個 port 直接開，好幾個時先開 select 選"
   - id: 24
     spec: 1
     request: "Compose 的操作：up、down（先問，另外問要不要連 volume 一起刪）、restart、pull；compose 檔被刪或搬走時 up、pull 做不了"
-    tdp: [tdp M2, tdp M5, tdp M6, tdp K12, tdp K13, tdp F6, tdp F5, tdp confirm, tdp toast.1, tdp panel.10, tdp P5]
+    tdp: [tdp M2, tdp M5, tdp M6, tdp K12, tdp K13, tdp F6, tdp F5, tdp confirm, tdp toast.1, tdp panel.10, tdp P5, tdp components.5]
     remark:
       - "`[U]p`、`[x] Down`（down 的目的就是拿掉 container 與 network，照 tdp K13 放 x）、`[r]estart`、`[P]ull`；Pin all to monitor 搬到 task 36"
       - "down 要回答兩件事（要不要做、要不要連 volume），confirm 只有 Enter／Esc（tdp F6）：拆成兩列，`[x] Down`（volume 留著）與 `[X] Down with volumes`（連 volume；tdp K13：按 Shift 的鍵影響的範圍比較大），各自先問，後者的 confirm 用 Peach 寫出 volume 裡的東西會不見"
@@ -231,7 +231,7 @@ tasks:
   - id: 29
     spec: 1
     request: "Contexts 的操作：手動新增（Name、Runtime、Address、Namespace，[Test] 先連一次再存）、編輯、刪除（只限手動加的，先問）、重新測試連線；自動偵測到的唯讀"
-    tdp: [tdp form, tdp radio, tdp text, tdp M2, tdp M5, tdp M6, tdp K13, tdp K3, tdp F6, tdp F7, tdp confirm, tdp toast, tdp E3]
+    tdp: [tdp form, tdp radio, tdp text, tdp M2, tdp M5, tdp M6, tdp K13, tdp K3, tdp F6, tdp F7, tdp confirm, tdp toast, tdp E3, tdp panel.10, tdp popup.1]
     remark:
       - "`[A]dd`（panel operation）、`[e]dit`、`[x] Delete`、`[T]est connection`；自動偵測到的那幾列 edit、delete 停用"
       - 表單：Name（text）、Runtime（radio：docker／podman／containerd／cri-o）、Address（text，上下式：unix://、ssh://、tcp://）、Namespace（text，只有 containerd 啟用，其他停用）；按鈕 Test（留在表單上，連一次說誰回答）、Save
@@ -240,14 +240,14 @@ tasks:
   - id: 30
     spec: 1
     request: CRI-O 和 containerd 的 k8s.io 只能看、不能改：只提供 log、info、relatives、進 shell
-    tdp: [tdp M6, tdp panel.18, tdp P5]
+    tdp: [tdp M6, tdp panel.18, tdp P5, tdp K13]
     remark:
       - 會改東西的動作在這兩種 context 的項目上停用（tdp M6：對象存在、現在不能執行，不另外寫原因）
       - "為什麼不能改，寫在那一項的附註（tdp panel.18）：`Managed by the kubelet: change it with kbu or kubectl`"
   - id: 31
     spec: 1
     request: Podman 自己算一個 runtime：相容 API 加 libpod API（讀 pod）；偵測 connection 設定與預設 socket
-    tdp: [tdp P5]
+    tdp: [tdp P5, tdp M5, tdp panel.15]
     remark:
       - "偵測：`podman system connection list --format json`（預設的那個排第一）；沒有 connection 時用 CONTAINER_HOST，再來是 $XDG_RUNTIME_DIR/podman/podman.sock"
       - "connection 的位址是 ssh://…/<socket 路徑>、帶一把 key：用 ssh 跑遠端的 `podman --url unix://<路徑> system dial-stdio` 當連線（跟 Docker 的 ssh context 同一個做法）；本機 podman machine（位址是 loopback）的 host key 每開一台都不一樣，不查 host key，跟 podman 自己一樣"
@@ -263,7 +263,7 @@ tasks:
   - id: 33
     spec: 1
     request: "containerd runtime：一個 namespace 就是一個 context；偵測到 Docker 就跳過 moby，k8s.io 改從 CRI 那邊看；network、volume、compose 靠 nerdctl"
-    tdp: [tdp P5]
+    tdp: [tdp P5, tdp M5, tdp panel.15]
     remark:
       - "整個走 nerdctl（不直接講 containerd 的 gRPC）：network、volume、compose 本來就只有 nerdctl 有，容器與 image 也從它讀，一個 client 一種說法；沒有 nerdctl 時連線的問題寫「nerdctl is not there」與解法"
       - "client 在引擎那一邊跑：unix:// 的位址在本機跑，ssh://user@host[:port]/<socket 路徑> 用 ssh 到那台跑（containerd 沒有可以轉接的 HTTP API）；ssh 用使用者自己的設定與 key，不問密碼（BatchMode）"
@@ -281,7 +281,7 @@ tasks:
   - id: 35
     spec: 1
     request: "Monitor：整個畫面是 grid，只顯示 pin 住、正在跑的 container 的 log；一頁最多 4 格（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2），多的分頁；container 結束那一格消失、後面的往前補；每一格跟著最新的 log；格子框上只寫 container 名稱、不寫 [N]，hjkl 移焦點、在邊上翻頁（換頁見 task 37）"
-    tdp: []
+    tdp: [tdp panel.16, tdp panel.1, tdp K1, tdp K12, tdp L5, tdp T2]
     remark:
       - note: |
           跟 tdp 對不上的地方：格子不寫 [N]、數字鍵不作用（tdp K1）；hjkl 在格子之間移 focus、在邊上翻頁（tdp K2、K12）。
@@ -298,37 +298,40 @@ tasks:
   - id: 36
     spec: 7
     request: Containers 的 Pin to monitor、Compose 與 Pods 的 Pin all to monitor（把那一組正在跑的全部 pin）；pin 認 context＋名字、不認 container ID（compose 重建後同名的回到原位）；pin 和順序在重開 app 後還在，每個 context 各記一份
-    tdp: [tdp E3, tdp P5]
+    tdp: [tdp E3, tdp P5, tdp M2, tdp M5, tdp M6, tdp toast]
     remark:
       - "存在 ~/.boxu/pins.yaml（資料，tdp E3 舉的例：kbu 的釘選）：一份有順序的清單，每筆是 context 的 key 加 container 名稱。idea.md 寫「每個 context 各記一份」，改成一份是為了 Move to start 真的能到第一頁第一格；沒勾的 context 的 pin 留在檔裡、不顯示，目的（重開還在、認 context＋名字）一樣"
       - "Browse 的 `[p]in to monitor`（container；已經 pin 的停用）、`[p]in all to monitor`（compose project、pod：把它正在跑的 container 都 pin）；兩個都在 [2] 的提示列寫 p:pin（user 2026-11-26）"
-      - pin 指到 app 外面的東西：context 不在或 container 不在時留著（同名的再跑起來要回到原位），不警告
+      - note: pin 指到 app 外面的東西：context 不在或 container 不在時留著（同名的再跑起來要回到原位），不警告；E3-41 照字面要警告並拿掉，「等它回來」的資料算不算 E3 沒寫，先維持這樣
+        issue: 2026-11-26 回報給 terminu session（user：「都回報，直接回報給 session」），等回覆
   - id: 37
     spec: 2
     request: "Monitor 換頁：沒有 Paging mode；PgUp|PgDn、gg|G 翻頁（panel 平常的捲動），框的右下角寫第幾頁（2 of 3）；在 [1] PINS 上 1–9 直接跳到那一頁（一頁時不作用，超過九頁到前九頁），hint 寫 1–3:page（範圍跟著頁數，一頁時沒有，超過九頁 1–9:page，排在 Enter 後面），? 也列；不要 menu 的 [P]age 列，不在框上畫 [1] [2] [3]"
-    tdp: [tdp K12, tdp panel.1, tdp K6]
+    tdp: [tdp K12, tdp panel.1, tdp K6, tdp K1, tdp M6, tdp panel.16]
     remark:
       - "user 2026-11-26 定的（terminu session 轉達），取代 spec 1 的 Pager mode 與分隔線右邊的頁碼：頁是這個 panel 捲動的單位，PgUp|PgDn（u|d）一次一頁、到頭尾就停，gg|G 到第一頁、最後一頁，位置寫成捲動位置（tdp panel.1 的右下角）。review 時這一題是定好的"
-      - |
-        panel 上的數字鍵是 tdp K1 的（跳 panel）。user 接受讓「畫面上唯一拿得到 focus 的 panel」收數字鍵（2–9 沒有 panel 可跳，1 就是自己），
-        terminu-go v1.3.9-beta.1 為此開了 Panel.Digits（它的 CHANGELOG：from boxu, the user; tdp is unchanged）：hint 的那一對與 ? 的那一列是 lib 寫的
+      - note: |
+          panel 上的數字鍵是 tdp K1 的（跳 panel）。user 接受讓「畫面上唯一拿得到 focus 的 panel」收數字鍵（2–9 沒有 panel 可跳，1 就是自己），
+          terminu-go v1.3.9-beta.1 為此開了 Panel.Digits（它的 CHANGELOG：from boxu, the user; tdp is unchanged）：hint 的那一對與 ? 的那一列是 lib 寫的。
+          tdp K1 本文沒有放行的句子，review 判違反；先維持這樣
+        issue: 2026-11-26 回報給 terminu session（user：「都回報，直接回報給 session」），等回覆
   - id: 38
     spec: 1
     request: "Monitor 的格子上按 Enter 才能捲動：j|k、u|d、gg|G，/ 搜尋、n|N，v 選取、y 複製，Esc 一次退一層；期間新的 log 照樣在收，離開後回到跟著最新的"
-    tdp: [tdp K3, tdp note, tdp K11, tdp F1]
+    tdp: [tdp K3, tdp note, tdp K11, tdp F1, tdp note.2]
     remark:
       - idea.md 的「View mode」做的事就是 tdp 的 viewer（捲動、/ 搜尋、v 選取、y 複製、Esc 一層一層退）：Enter 打開那一格 log 的 viewer（tdp K3：內容區的 Enter），不另外做 app 自己的模式（tdp K11：元件做得到的用元件）
       - viewer 開著時新的 log 用 App.ReadAgain 接上去（選取模式裡不跟）；打開時在結尾
   - id: 39
     spec: 1
     request: Monitor 上 z 放大一格，再按一次還原
-    tdp: [tdp screen.6]
+    tdp: [tdp screen.6, tdp M4, tdp M5]
     remark:
       - "Monitor 的 `[z]oom` 是這個 panel 自己的動作（蓋過 global 的 z）：只畫 focus 那一格、佔滿整個 panel，hjkl 照樣換格，再按一次回到一頁四格"
   - id: 40
     spec: 4
     request: "Monitor 的 Drag mode：D 拿起焦點那一格，hjkl 搬動，推到邊再按就跨頁；Enter 放下、Esc 放回原位"
-    tdp: []
+    tdp: [tdp K11, tdp K12, tdp K13, tdp panel.8, tdp panel.16]
     remark:
       - note: |
           tdp 的 Drag 是清單上的一維搬動（tdp panel.8）；二維 grid 的 Drag tdp 沒寫。
@@ -338,7 +341,7 @@ tasks:
   - id: 41
     spec: 6
     request: "Monitor 的 Space 選單：Move to start（丟到第一頁第一格，其他往後退一格，焦點不跟過去）、unpin；panel operation：把全部的 pin 清掉"
-    tdp: [tdp M2, tdp M3, tdp M5, tdp P3, tdp F6, tdp toast]
+    tdp: [tdp M2, tdp M3, tdp M5, tdp P3, tdp F6, tdp toast, tdp K13, tdp confirm]
     remark:
       - "全部清掉是 panel operation `Un[P]in all`：跟一格的 un[p]in 同一個字母、大寫是全部（同 K13 一項小寫、很多大寫的排法；一樣不是刪除，不用 X）。清掉的包括 container 沒在跑、畫面上看不到的 pin"
       - "Unpin all 先問（tdp F6；user 2026-11-26 確認）：一格的 unpin 按一下 p 就 pin 得回來，整份清單與排好的順序清掉就要一個一個重來；沒有 pin 時停用"
@@ -353,7 +356,7 @@ tasks:
   - id: 43
     spec: 8
     request: "Monitor 的 panel operation：設定一頁顯示幾格，只能選 1 到 4"
-    tdp: [tdp M2, tdp M3, tdp M5, tdp select, tdp E3, tdp P5]
+    tdp: [tdp M2, tdp M3, tdp M5, tdp select, tdp E3, tdp P5, tdp K1]
     remark:
       - "`[L]ogs per page`：開 select，四個選項的熱鍵是 1、2、3、4（畫成 [2] logs，不寫成 [2] 2），現在的值先選著；預設 4（原本定死的值）"
       - 一頁的排法照格數不變（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2）；改了之後重新分頁，focus 留在同一個 log 上、翻到它落在的那一頁

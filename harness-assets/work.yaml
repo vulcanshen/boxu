@@ -169,3 +169,76 @@ tasks:
     test:
       - TestListsFollowTheEngine
       - TestEvents
+  - id: 10
+    spec: 1
+    implementation: |
+      [2] COMPOSE：NAME（可截短）、STATUS、COMPOSE FILE（可截短、從前面截）、CREATED；收掉的順序 CREATED、COMPOSE FILE。project 從 container 的 label com.docker.compose.project 算出來，一個 context 一個 project 一列
+      STATUS 是「<在跑的>/<全部> running」：全在跑 Green、部分 Peach、都沒在跑 Overlay0；COMPOSE FILE 是 label com.docker.compose.project.config_files；CREATED 是最早那個 container 的建立時間，寫成多久以前
+      [2] 上的 Enter（[Enter] Open，hint Enter:open，Action.Clear）在 project 上：[2] 換成那個 project 的 container 清單（欄位、排序、篩選同 Containers），label 照舊 COMPOSE，位置列（List.Location）寫 project 名稱、前面是 Compose 的 icon，cursor 在第一個；focus 留在 [2]
+      裡面 [2] 上的 Esc（Panel.OnEsc）：回到 project 清單，cursor 停在剛出來的那個 project；[1] 的 cursor 移到別的種類也會出來
+      裡面的 Enter 跟 Containers 一樣：focus 到 [3]
+    test:
+      - TestComposeList
+      - TestDrillIntoCompose
+  - id: 11
+    spec: 1
+    implementation: |
+      [2] PODS：NAME（可截短）、STATUS、CONTAINERS（<在跑的>/<全部>）、CREATED；收掉的順序 CREATED、CONTAINERS。pod 來自引擎回報的 pod，裡面的 container 照 container 的 pod 名稱對上
+      Enter 在 pod 上：同 task 10，[2] 換成它的 container，位置列寫 pod 名稱、前面是 Pods 的 icon；Esc 回到 pod 清單
+      目前接上的只有 Docker（沒有 pod，[1] 的 Pods 是暗的）；清單與鑽進去用測試的假引擎驗，Podman 的 pod 在 task 31 接
+    test:
+      - TestPods
+      - TestKinds
+  - id: 12
+    spec: 1
+    implementation: |
+      [2] CONTEXTS：NAME、RUNTIME（前面 runtime 的 icon）、STATUS、ADDRESS（可截短）、SOURCE（auto／manual）；收掉的順序 SOURCE、ADDRESS、RUNTIME。照偵測的順序列，機器上每個 context 都列，不管有沒有勾
+      STATUS：connecting、connected（Green）、not running／no permission／unreachable（Red）、same engine as <另一個>；沒勾的留白
+      勾選中的那幾列在標記欄畫 Lavender 的勾（List.Flags、Row.Flag）；清單不能在這裡勾，勾選在 [C]
+      [3] INFO 跟著 cursor：NAME、RUNTIME、ADDRESS、SOURCE、STATUS；連上的再寫 ENGINE（版本）、SYSTEM（作業系統與架構）、CPUS、MEMORY、ROOT DIR，以及磁碟用量 IMAGES、CONTAINERS、VOLUMES、BUILD CACHE（第一次顯示時問引擎，回來前寫 working it out…）；沒連上的寫 WHY 與 WHAT TO DO；沒勾的 STATUS 寫 not checked
+      [2] 上的 Enter：focus 到 [3]
+    test:
+      - TestContextsList
+      - TestContextInfo
+  - id: 13
+    spec: 1
+    implementation: |
+      [3] 的第一個 tab INFO：tgo Pager，一列一個 label 與值，label Blue、大寫、補到同寬，後面兩格接值；清單（ports、networks、mounts、labels、tags、containers）一項一列，第二項起 label 留白。跟著 [2] 的 cursor 即時換（List.OnMove），panel 的名稱是那一項的名字（[3] INFO: shop-web-1）；內容沒變時不重設，捲到哪裡留在哪裡
+      Container：NAME、ID、CONTEXT、IMAGE、COMMAND、STATE（引擎的原話，例 Up 2 hours）、CREATED（日期與多久以前）、OWNER、PORTS、NETWORKS、MOUNTS（來源 → 目的地（種類））、LABELS
+      Image：NAME、ID、CONTEXT、TAGS、SIZE、CREATED、IN USE；Network：NAME、ID、CONTEXT、DRIVER、SUBNET、IN USE；Volume：NAME、CONTEXT、DRIVER、MOUNTPOINT、CREATED、IN USE、SIZE（問引擎的磁碟用量，回來前寫 working it out…、loading icon 轉；引擎沒回報的寫 unknown）
+      Compose：NAME、CONTEXT、STATUS、COMPOSE FILE、WORKING DIR、CONTAINERS（名稱與狀態）；Pod：NAME、CONTEXT、ID、STATUS、CREATED、CONTAINERS；Context 見 task 12
+      [2] 沒有項目時：空狀態「Nothing to show」／「Move to a container in [2]」
+      INFO 上的 Enter（[Enter] View，hint Enter:view）：同樣的內容開成 viewer（標題 INFO — <名稱>，不畫行號），開 viewer 由 lib 記 App Log
+    test:
+      - TestInfo
+      - TestContextInfo
+      - TestDrillIntoCompose
+  - id: 14
+    spec: 1
+    implementation: |
+      [3] 的 tab RELATIVES（Containers、Images、Networks、Volumes 有）：一般清單，欄位 NAME、DETAIL，分組
+      container：IMAGE（它的 image 與大小）、NETWORKS（每個 network 與 driver、subnet）、VOLUMES（掛的 volume 與掛在哪）、COMPOSE 或 POD（它屬於的那一個）；image、network、volume：CONTAINERS（同一個 context 裡用到它的 container 與狀態）；沒有的寫空狀態 No relatives
+      只找同一個 context 裡的東西
+      RELATIVES 上的 Enter（[Enter] Go to，hint Enter:go to）：[1] 的 cursor 換到那個種類，[2] 清掉篩選、cursor 放到那一項，[3] 跟著換成它（留在 RELATIVES，那個種類沒有這個 tab 就回 INFO）；focus 留在 [3]。那一項已經不在時 Warning toast「<name> is not there any more」
+      來的地方記成一疊；[3] 上的 Esc（Panel.OnEsc，key reference 寫 back to where you came from）一次退一步：種類、鑽進去的那一層、cursor 與 tab 都回到跳之前；[2] 已經不在跳過去的那一項上時（使用者自己移走了）就不退、把那一疊清掉；沒有可退的時候什麼都不做
+    test:
+      - TestRelatives
+      - TestRelativesOfImage
+  - id: 15
+    spec: 1
+    implementation: |
+      [3] 的 tab LOG（只有 container，包括鑽進 project 或 pod 之後的）：tgo Pager、Follow，Panel.Stream（失焦不變暗）
+      切到 LOG 或 [2] 的 cursor 換 container 時，停掉舊的、清空、跟上新的那一條：先最後 200 行，之後一行一行接（Docker 的 /containers/<id>/logs?follow=1&tail=200；沒有 TTY 的 container 先解開 stdout／stderr 的 frame）；離開 LOG tab 就停
+      在結尾時跟著最新的一行，往上捲就停住，G 回到結尾再跟（Pager 的 Follow）；最多留 5000 行，超過時丟掉最舊的
+      結束的 container 一樣讀得到它留下的 log；讀不到時 log 裡一行 Red 的「Cannot read the log: <原因>」
+      LOG 上的 Enter（[Enter] View，hint Enter:view）：把現在這些行開成 viewer（標題 LOG — <名稱>，有行號，從結尾開始），可以捲動、/ 搜尋、v 選取 y 複製；viewer 開著時新的行不會進來，關掉回到 panel 才又看得到
+    test:
+      - TestLog
+      - TestLogsDemux
+  - id: 16
+    spec: 1
+    implementation: |
+      global operation [z]oom（說明 the focused panel alone, or all of them again），熱鍵 z：只畫有 focus 的 panel、佔滿 panel 區（App.ForceNarrow，跟窄寬同一個畫法）；Tab、數字鍵照樣換 panel，換到的也是放大的；再按一次 z 還原
+      兩個畫面都作用
+    test:
+      - TestZoom

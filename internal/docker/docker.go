@@ -247,6 +247,49 @@ func (e *Engine) Snapshot(ctx context.Context) (box.Snapshot, error) {
 	return snap, nil
 }
 
+// Usage asks the engine how much disk it uses (docker system df).
+func (e *Engine) Usage(ctx context.Context) (box.Usage, error) {
+	var raw struct {
+		LayersSize int64
+		Containers []struct{ SizeRw int64 }
+		Volumes    []struct {
+			Name      string
+			UsageData struct{ Size int64 }
+		}
+		BuildCache []struct{ Size int64 }
+	}
+	usage := box.Usage{Volume: map[string]int64{}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, e.base+"/system/df", nil)
+	if err != nil {
+		return usage, err
+	}
+	resp, err := e.stream.Do(req) // it may take longer than a list does
+	if err != nil {
+		return usage, e.problem(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return usage, apiError(resp)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return usage, err
+	}
+	usage.Images = raw.LayersSize
+	for _, c := range raw.Containers {
+		usage.Containers += c.SizeRw
+	}
+	for _, v := range raw.Volumes {
+		if v.UsageData.Size > 0 {
+			usage.Volumes += v.UsageData.Size
+			usage.Volume[v.Name] = v.UsageData.Size
+		}
+	}
+	for _, b := range raw.BuildCache {
+		usage.BuildCache += b.Size
+	}
+	return usage, nil
+}
+
 // exitCode reads the exit code out of a status as the engine words it:
 // "Exited (1) 3 minutes ago".
 func exitCode(status string) int {

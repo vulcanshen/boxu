@@ -10,13 +10,17 @@
 boxu 把你的 container 引擎裡有什麼，一種一種列出來：compose project、pod、container、image、network、volume；cursor
 勾選的每個 context 都列在同一份清單裡。Docker 的 context 它會自己找到（Docker Desktop、OrbStack、Colima、Rancher
 Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。boxu 還在開發中：Docker 已經接上，接下來是 Podman、Apple
-`container`、containerd、CRI-O，以及清單下面的明細和各種操作。
+`container`、containerd、CRI-O，以及各種操作。
 
 ![boxu：左邊是種類，旁邊是 cursor 那個種類的清單，下面是明細](docs/demo.gif)
 
 ## 特色
 
 - **種類的清單固定不變**：Compose、Pods、Containers、Images、Networks、Volumes、Contexts。cursor 一移動，旁邊的清單就跟著換。
+- **明細就在清單下面**：cursor 那一項的內容分成幾個分頁：info、relatives，container 還有 log，會一直跟著最新的一行。
+- **relatives**：一個 container 用了哪些東西（image、network、volume、所屬的 compose project），以及一個 image、network、
+  volume 被哪些 container 用。在上面按 `Enter` 就跳到那一項，按 `Esc` 回到原處。
+- **compose project**：在 project 上按 `Enter`，進去看它的 container。
 - **一次看好幾個 context**：按 `C` 勾選要看哪些；勾了不只一個時，每份清單都會標出那一列來自哪個 context，兩個 context
   指到同一個引擎時只列一次。
 - **看得出誰在用**：image、network、volume 都寫著有幾個 container 在用，沒人用的那幾列會變暗。
@@ -128,6 +132,9 @@ boxu 自己的鍵：
 |---|---|---|
 | `B`、`M` | 任何地方 | `[B]rowse` 與 `[M]onitor` 畫面 |
 | `C` | 任何地方 | 勾選要看哪些 context |
+| `z` | 任何地方 | 放大：只顯示目前的 panel；再按一次回到全部 |
+| `Enter` | 清單 | 在 compose project 或 pod 上，進去看它的 container（`Esc` 出來）；其他項目則是到它的明細 |
+| `Enter` | 明細 | 在 info 與 log 上，打開來捲動、搜尋（`/`）、複製（`v`、`y`）；在 relatives 的一列上，跳到那一項（`Esc` 回來） |
 
 ## 設定與資料存放位置
 
@@ -147,7 +154,7 @@ boxu 讀不了的檔絕不會被蓋掉：它會先問你要不要把檔移成 `.
 ## 限制
 
 - boxu 還在開發中：目前只支援 Docker 引擎，而且只能看、還不能操作。
-- 清單下面的明細與 Monitor 畫面目前還是空的。
+- Monitor 畫面目前還是空的。
 - 只支援 macOS 與 Linux（WSL 也可以），沒有 Windows 版。
 
 ## 相關連結

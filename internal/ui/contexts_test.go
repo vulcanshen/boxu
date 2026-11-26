@@ -100,7 +100,7 @@ func TestPickContextsCancelled(t *testing.T) {
 	_, d := startBoxu(t, f, 110, 40, "shop-web-1")
 	d.Press("C", "G", "Space", "Esc")
 	d.Advance(time.Second)
-	if d.Has("gateway") || d.Has("CONTEXT ") {
+	if d.Has("gateway") || row(d, "NAME", "CONTEXT") != "" {
 		t.Error("Esc on the contexts popup checked one")
 	}
 }

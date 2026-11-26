@@ -93,13 +93,14 @@ tasks:
     tdp: [tdp panel.5, tdp panel.10, tdp K3, tdp K4, tdp T1, tdp P5]
     remark:
       - project 從 container 的 label com.docker.compose.project 算出來；COMPOSE FILE 取 com.docker.compose.project.config_files
-      - 鑽進去照 tdp panel.10：[2] 換成那個 project 的 container（欄位同 Containers），位置列寫 `compose › <project>`；Esc 回上一層、cursor 停在剛出來的那一個
+      - 鑽進去照 tdp panel.10：[2] 換成那個 project 的 container（欄位同 Containers），label 照舊是 COMPOSE，位置列寫 project 的名稱、前面是 Compose 的 icon；Esc 回上一層、cursor 停在剛出來的那一個
+      - "在 project 上 [3] 是它的 info（沒有其他分頁）；鑽進去之後 [2] 的項目是 container，[3] 就是 container 的 info／relatives／log"
   - id: 11
     spec: 1
     request: "Pods 清單：NAME、CONTEXT、STATUS、CONTAINERS（2/2）、CREATED；Enter 往下鑽到它的 container"
     tdp: [tdp panel.5, tdp panel.10, tdp K3, tdp K4, tdp P5]
     remark:
-      - 只有 Podman 與 CRI-O 的 context 有 pod；鑽進去同 task 10，位置列 `pod › <name>`
+      - 只有 Podman 與 CRI-O 的 context 有 pod；鑽進去同 task 10，位置列寫 pod 的名稱、前面是 Pods 的 icon
   - id: 12
     spec: 1
     request: "Contexts 種類：NAME、RUNTIME、STATUS、ADDRESS、SOURCE（自動／手動）；清單唯讀、勾選只在 C 選單做，勾選中的標出；Enter 進 info：引擎版本、作業系統、socket 路徑、磁碟用量，連不上時寫原因和解法"
@@ -112,8 +113,9 @@ tasks:
     request: "[3] 的 info 分頁：Container、Image、Network、Volume、Compose、Pod、Context 各一份"
     tdp: [tdp panel.13, tdp panel.5, tdp panel.15, tdp P5, tdp components.5]
     remark:
-      - "info 是唯讀的 `label  值` 兩欄，用 Pager 畫（沒有 cursor，j|k 捲動）；label Blue。放什麼、什麼順序 idea.md 待定，先照 docker inspect 最常看的：ID、image、command、created、state、ports、mounts、networks、env、labels"
-      - Volumes 的 SIZE 在這裡才算（背景算，算完補上；算的時候 panel 的 loading icon 轉）
+      - "info 是唯讀的 `label  值` 兩欄，用 Pager 畫（沒有 cursor，j|k 捲動）；label Blue、大寫（tdp components.4：欄名大寫）。放什麼、什麼順序 idea.md 待定，先照清單 API 就拿得到、最常看的：name、ID、context、image、command、state、created、owner、ports、networks、mounts、labels；env 要另外問引擎一次，先不放"
+      - "info 上的 Enter：同樣的內容開成 viewer，可以捲動、搜尋、選取複製（tdp K3：內容區的 Enter 由 app 決定）；長的值在 panel 裡被截掉時，viewer 裡會折行"
+      - Volumes 的 SIZE 在這裡才算：第一次顯示時問引擎的磁碟用量（docker system df 那個 API），回來之前寫 working it out…、panel 的 loading icon 轉；Contexts 的磁碟用量是同一次回答
   - id: 14
     spec: 1
     request: "[3] 的 relatives 分頁：container 列出它的 image、network、volume 與所屬的 compose project 或 pod；image、network、volume 列出在用它的 container；在上面按 Enter，[1]、[2] 跳到那個物件的種類和那一列，Esc 退回原位"

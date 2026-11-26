@@ -10,8 +10,8 @@
 boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
 volumes, from every context you check, in the same lists. It finds Docker's contexts by itself (Docker Desktop,
 OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It is being
-built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next, and so do the details under the
-list and the actions.
+built: Docker is wired in; Podman, Apple `container`, containerd and CRI-O come next, and so do the
+actions.
 
 ![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
 
@@ -19,6 +19,11 @@ list and the actions.
 
 - **One list of kinds, always the same**: Compose, Pods, Containers, Images, Networks, Volumes and Contexts. Move the
   cursor and the list beside it follows.
+- **Details under the list**: the item under the cursor, in tabs: its info, its relatives, and for a container its
+  log, following the newest line.
+- **Relatives**: what a container uses (its image, networks, volumes, compose project) and which containers use an
+  image, a network or a volume. `Enter` on one takes you to it; `Esc` brings you back.
+- **Compose projects**: `Enter` on a project goes into its containers.
 - **Several contexts at once**: `C` checks which contexts to show; with more than one, every list says which context a
   row is from, and an engine two contexts point at is listed once.
 - **What is in use**: images, networks and volumes say how many containers use them; the ones nobody uses are dimmed.
@@ -133,6 +138,9 @@ boxu's own:
 |---|---|---|
 | `B`, `M` | everywhere | The `[B]rowse` and `[M]onitor` screens |
 | `C` | everywhere | Check which contexts to show |
+| `z` | everywhere | Zoom: the focused panel alone; again for all of them |
+| `Enter` | the list | On a compose project or a pod, go into its containers (`Esc` comes back out); on anything else, go to its details |
+| `Enter` | the details | On the info and the log, open them to scroll, search (`/`) and copy (`v`, `y`); on a relative, go to it (`Esc` goes back) |
 
 ## Settings and data
 
@@ -153,7 +161,7 @@ A file boxu cannot read is never overwritten: boxu asks to move it aside to `.ba
 ## Limits
 
 - boxu is being built: only Docker engines for now, and it shows what they hold without acting on it yet.
-- The details under the list and the Monitor screen are still empty.
+- The Monitor screen is still empty.
 - macOS and Linux only (WSL too); there is no Windows build.
 
 ## Links

@@ -26,6 +26,10 @@ type conn struct {
 	cancel  context.CancelFunc
 	reading bool // a snapshot is on its way
 	again   bool // something changed while it was: read once more
+
+	usage      *box.Usage // its disk usage, once asked for and answered
+	usageAsked bool
+	usageErr   string
 }
 
 // listed reports whether what the connection holds is in the lists.
@@ -81,7 +85,16 @@ func (b *boxu) detect() tea.Cmd {
 
 // onMsg takes the messages of boxu's own.
 func (b *boxu) onMsg(msg tea.Msg) tea.Cmd {
+	return b.flush(b.handle(msg))
+}
+
+func (b *boxu) handle(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
+	case logMsg:
+		return b.gotLog(msg)
+	case usageMsg:
+		b.gotUsage(msg)
+		return nil
 	case detectedMsg:
 		return b.detected(msg.contexts)
 	case infoMsg:
@@ -242,6 +255,7 @@ func (b *boxu) drop(c *conn) {
 		c.engine.Close()
 	}
 	c.engine, c.cancel = nil, nil
+	c.usage, c.usageAsked, c.usageErr = nil, false, ""
 }
 
 // connect opens the context's engine and asks who it is.

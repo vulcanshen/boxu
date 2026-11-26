@@ -79,6 +79,6 @@ func (b *boxu) pickContexts() tea.Cmd {
 			}
 			cmd := b.syncConns()
 			b.rebuild()
-			return tea.Batch(cmd, b.a.Toast(terminu.Success, text))
+			return b.flush(tea.Batch(cmd, b.a.Toast(terminu.Success, text)))
 		}})
 }

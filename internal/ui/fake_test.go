@@ -18,11 +18,12 @@ import (
 // gave it. It has no event stream, so boxu reads it again on its timer, which
 // the test's clock moves (App.Tick).
 type fakeEngine struct {
-	mu   sync.Mutex
-	info box.Info
-	snap box.Snapshot
-	err  error // what Info and Snapshot answer instead, when set
-	logs map[string]string
+	mu    sync.Mutex
+	info  box.Info
+	snap  box.Snapshot
+	err   error // what Info and Snapshot answer instead, when set
+	logs  map[string]string
+	usage box.Usage
 }
 
 func (f *fakeEngine) set(change func(*fakeEngine)) {
@@ -49,6 +50,12 @@ func (f *fakeEngine) Logs(_ context.Context, id string, _ int) (io.ReadCloser, e
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return io.NopCloser(strings.NewReader(f.logs[id])), nil
+}
+
+func (f *fakeEngine) Usage(context.Context) (box.Usage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.usage, f.err
 }
 
 func (f *fakeEngine) Close() error { return nil }
@@ -104,7 +111,7 @@ func shop(dir string) *fakeWorld {
 							ExitCode: 1, Created: hour(30), Networks: []string{"bridge"}},
 					},
 					Images: []box.Image{
-						{ID: "sha256:1111111111111111", Tags: []string{"shop/web:dev"}, Size: 120_000_000, Created: hour(5)},
+						{ID: "i1", Tags: []string{"shop/web:dev"}, Size: 120_000_000, Created: hour(5)},
 						{ID: "i2", Tags: []string{"postgres:16"}, Size: 430_000_000, Created: hour(100)},
 						{ID: "i3", Tags: []string{"api:latest"}, Size: 80_000_000, Created: hour(40)},
 						{ID: "i4", Tags: []string{"old:1"}, Size: 9_000_000, Created: hour(9000)},

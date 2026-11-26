@@ -40,6 +40,8 @@ func (b *boxu) rebuild() {
 	multi := len(conns) >= 2
 	now := b.w.Now()
 	var rows [kindCount][]terminu.Row
+	var inside []terminu.Row // the containers of the group drilled into
+	b.items = map[string]item{}
 
 	// with adds the CONTEXT cell after the name when more than one context
 	// is checked.
@@ -126,8 +128,12 @@ func (b *boxu) rebuild() {
 				color = terminu.Red
 			}
 			cells := with(c, ct.Name, status, ct.Image, ct.PortsText(), ct.Owner())
-			rows[kindContainers] = append(rows[kindContainers], terminu.Row{ID: rowKey(c, ct.ID), Cells: cells,
-				Styled: styled(cells, false, 1, color)})
+			r := terminu.Row{ID: rowKey(c, ct.ID), Cells: cells, Styled: styled(cells, false, 1, color)}
+			rows[kindContainers] = append(rows[kindContainers], r)
+			b.items[r.ID] = item{kind: kindContainers, c: c, name: ct.Name, ct: ct}
+			if d := b.drill; d != nil && d.conn == c.ctx.Key() && (d.kind == kindCompose && ct.Project == d.name || d.kind == kindPods && ct.Pod == d.name) {
+				inside = append(inside, r)
+			}
 		}
 		for name, g := range projects {
 			status, color := fmt.Sprintf("%d/%d running", g.running, g.total), terminu.Green
@@ -140,6 +146,7 @@ func (b *boxu) rebuild() {
 			cells := with(c, name, status, g.files, box.Age(g.created, now))
 			rows[kindCompose] = append(rows[kindCompose], terminu.Row{ID: rowKey(c, name), Cells: cells,
 				Styled: styled(cells, false, 1, color), Sort: sortAge(cells, g.created)})
+			b.items[rowKey(c, name)] = item{kind: kindCompose, c: c, name: name}
 		}
 		for _, p := range c.snap.Pods {
 			g := pods[p.Name]
@@ -148,6 +155,7 @@ func (b *boxu) rebuild() {
 			}
 			cells := with(c, p.Name, strings.ToLower(p.Status), fmt.Sprintf("%d/%d", g.running, g.total), box.Age(p.Created, now))
 			rows[kindPods] = append(rows[kindPods], terminu.Row{ID: rowKey(c, p.ID), Cells: cells, Sort: sortAge(cells, p.Created)})
+			b.items[rowKey(c, p.ID)] = item{kind: kindPods, c: c, name: p.Name, pod: p}
 		}
 		for _, im := range c.snap.Images {
 			names := im.Tags
@@ -163,6 +171,7 @@ func (b *boxu) rebuild() {
 				row.Sort[sizeAt] = strconv.FormatInt(im.Size, 10)
 				row.Sort[sizeAt+1] = strconv.FormatInt(im.Created.Unix(), 10)
 				rows[kindImages] = append(rows[kindImages], row)
+				b.items[row.ID] = item{kind: kindImages, c: c, name: name, im: im, uses: n}
 			}
 		}
 		for _, n := range c.snap.Networks {
@@ -170,12 +179,14 @@ func (b *boxu) rebuild() {
 			cells := with(c, n.Name, strconv.Itoa(used), n.Driver, n.Subnet)
 			rows[kindNetworks] = append(rows[kindNetworks], terminu.Row{ID: rowKey(c, n.ID), Cells: cells,
 				Styled: styled(cells, used == 0, -1, terminu.Color{})})
+			b.items[rowKey(c, n.ID)] = item{kind: kindNetworks, c: c, name: n.Name, nw: n, uses: used}
 		}
 		for _, v := range c.snap.Volumes {
 			used := usesVolume[v.Name]
 			cells := with(c, v.Name, strconv.Itoa(used), v.Driver, v.Mountpoint)
 			rows[kindVolumes] = append(rows[kindVolumes], terminu.Row{ID: rowKey(c, v.Name), Cells: cells,
 				Styled: styled(cells, used == 0, -1, terminu.Color{})})
+			b.items[rowKey(c, v.Name)] = item{kind: kindVolumes, c: c, name: v.Name, vol: v, uses: used}
 		}
 	}
 
@@ -206,6 +217,7 @@ func (b *boxu) rebuild() {
 			row.Flag = terminu.Span{Text: "\U000F012C", Style: terminu.Fg(terminu.Lavender)} // nf-md-check
 		}
 		rows[kindContexts] = append(rows[kindContexts], row)
+		b.items[row.ID] = item{kind: kindContexts, c: b.conns[ctx.Key()], name: ctx.Name, ctx: ctx}
 	}
 
 	for k := range kindCount {
@@ -222,6 +234,10 @@ func (b *boxu) rebuild() {
 		b.lists[k].Columns = columnsOf(k, multi)
 		b.lists[k].SetRows(rows[k])
 	}
+
+	sort.SliceStable(inside, func(i, j int) bool { return inside[i].Cells[0] < inside[j].Cells[0] })
+	b.inside.Columns = columnsOf(kindContainers, multi)
+	b.inside.SetRows(inside)
 
 	// [1]: how many of each, and which kinds no checked context has.
 	b.supported = [kindCount]bool{kindContexts: true}
@@ -278,6 +294,7 @@ func (b *boxu) rebuild() {
 	}
 	b.kinds.SetRows(kindRows)
 	b.showKind(b.kind)
+	b.showDetail()
 }
 
 // sortAge is a row's sort values with its last cell, an age, as the time it

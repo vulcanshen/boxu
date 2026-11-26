@@ -44,9 +44,21 @@ type boxu struct {
 
 	browse, monitor *terminu.Screen
 
-	kinds  *terminu.List             // [1]: the fixed list of kinds
-	lists  [kindCount]*terminu.List  // [2]'s body, one for each kind
-	detail [kindCount]*terminu.Pager // [3]'s body, one for each kind
+	kinds     *terminu.List            // [1]: the fixed list of kinds
+	lists     [kindCount]*terminu.List // [2]'s body, one for each kind
+	inside    *terminu.List            // [2]'s body inside a compose project or a pod: its containers
+	info      *terminu.Pager           // [3] INFO
+	relatives *terminu.List            // [3] RELATIVES
+	logPager  *terminu.Pager           // [3] LOG
+
+	items    map[string]item // what each row of [2] stands for, by the row's ID
+	drill    *drill          // the group [2] is inside of
+	steps    []step          // where the jumps from the relatives came from
+	infoText string          // what INFO shows now
+	logOf    string          // the row whose log is followed
+	logGen   int
+	logStop  func()
+	queued   []tea.Cmd // commands for the running handler to return
 
 	pKinds, pList, pDetail *terminu.Panel
 	pMonitor               *terminu.Panel
@@ -73,8 +85,10 @@ func newBoxu(w World) *boxu {
 	b.a.Start = b.start
 	b.a.OnMsg = b.onMsg
 	b.a.Status = b.status
-	b.a.Global = []terminu.Action{{Key: "C", Label: "Context", Desc: "check which contexts to show",
-		Scope: terminu.GlobalScope, Do: b.pickContexts}}
+	b.a.Global = []terminu.Action{
+		{Key: "C", Label: "Context", Desc: "check which contexts to show", Scope: terminu.GlobalScope, Do: b.pickContexts},
+		{Key: "z", Label: "Zoom", Desc: "the focused panel alone, or all of them again", Scope: terminu.GlobalScope, Do: b.zoom},
+	}
 
 	b.kinds = &terminu.List{
 		Columns: []terminu.Column{{Title: "Kind"}, {Title: "Count", Number: true}},
@@ -82,12 +96,26 @@ func newBoxu(w World) *boxu {
 	}
 	for k := range kindCount {
 		d := kindDefs[k]
-		b.lists[k] = &terminu.List{Columns: d.columns, Filterable: true, EmptyFact: d.empty}
-		b.detail[k] = &terminu.Pager{EmptyFact: "Nothing to show", EmptyHint: "Move to " + d.article + " in [2]"}
+		b.lists[k] = &terminu.List{Columns: d.columns, Filterable: true, EmptyFact: d.empty, OnMove: b.itemMoved}
 	}
+	b.inside = &terminu.List{Columns: kindDefs[kindContainers].columns, Filterable: true, EmptyFact: "No containers", OnMove: b.itemMoved}
+	b.info = &terminu.Pager{}
+	b.logPager = &terminu.Pager{Follow: true}
+	b.relatives = &terminu.List{Columns: []terminu.Column{{Title: "Name", Shrink: true}, {Title: "Detail", Shrink: true, Drop: 1}},
+		EmptyFact: "No relatives"}
 
-	b.pDetail = &terminu.Panel{MinWidth: 30, MinHeight: 5}
-	b.pList = &terminu.Panel{MinWidth: 30, MinHeight: 5, Details: b.pDetail}
+	onRelatives := func() bool { return b.pDetail.Tab != tabRelatives }
+	b.pDetail = &terminu.Panel{MinWidth: 30, MinHeight: 5, OnEsc: b.back, EscDesc: "back to where you came from",
+		OnTab: func(int) tea.Cmd { b.showDetail(); return b.flush(nil) },
+		Actions: []terminu.Action{
+			{Key: "Enter", Label: "View", Desc: "these lines, to scroll, search and copy", Scope: terminu.PanelScope, Hint: "view",
+				Hidden: func() bool { _, _, ok := b.currentItem(); return !ok || !onRelatives() }, Do: b.view},
+			{Key: "Enter", Label: "Go to", Desc: "this one, in its own list", Scope: terminu.ItemScope, Hint: "go to",
+				Hidden: onRelatives, Clear: true, Do: b.jump},
+		}}
+	b.pList = &terminu.Panel{MinWidth: 30, MinHeight: 5, Details: b.pDetail, OnEsc: b.leave,
+		Actions: []terminu.Action{{Key: "Enter", Label: "Open", Desc: "go into it, or to its details", Scope: terminu.ItemScope,
+			Hint: "open", Clear: true, ToDetails: func() bool { return !b.drillable() }, Do: b.open}}}
 	b.pKinds = &terminu.Panel{Label: "Kinds", Body: b.kinds, MinWidth: 12, MinHeight: 5, Details: b.pList,
 		Actions: []terminu.Action{{Key: "Enter", Label: "Open", Desc: "go to its list", Scope: terminu.ItemScope,
 			Hint: "open", ToDetails: func() bool { return true }, Do: func() tea.Cmd { return nil }}}}
@@ -201,10 +229,13 @@ func browseLayout(w, h int) []terminu.Rect {
 func (b *boxu) kindMoved(r terminu.Row) tea.Cmd {
 	for k := range kindCount {
 		if kindDefs[k].name == r.ID && k != b.kind {
+			b.drill = nil
 			b.showKind(k)
+			b.showDetail()
 			if k == kindContexts && b.started {
-				return b.detect() // coming to Contexts looks for them again
+				return b.flush(b.detect()) // coming to Contexts looks for them again
 			}
+			return b.flush(nil)
 		}
 	}
 	return nil
@@ -215,11 +246,8 @@ func (b *boxu) showKind(k kind) {
 	d := kindDefs[k]
 	b.kind = k
 	b.pList.Label = d.name
-	b.pList.Body = b.lists[k]
+	b.pList.Body = b.shown()
 	b.pDetail.Label = "Info"
-	b.pDetail.Tabs = d.tabs
-	b.pDetail.Tab = min(b.pDetail.Tab, len(d.tabs))
-	b.pDetail.Body = b.detail[k]
 
 	// What [2] says while it has nothing to show (tdp screen.8, panel.15).
 	list := b.lists[k]

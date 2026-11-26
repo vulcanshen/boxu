@@ -242,6 +242,12 @@ type Snapshot struct {
 	Pods       []Pod
 }
 
+// Usage is how much disk what an engine holds takes.
+type Usage struct {
+	Images, Containers, Volumes, BuildCache int64
+	Volume                                  map[string]int64 // each volume's size, by name
+}
+
 // Engine is a connection to one context.
 type Engine interface {
 	// Info asks the engine who it is; an error is a *Problem.
@@ -256,6 +262,9 @@ type Engine interface {
 	// Logs is the container's log from its last tail lines on, following it
 	// until ctx is done.
 	Logs(ctx context.Context, id string, tail int) (io.ReadCloser, error)
+	// Usage is how much disk what the engine holds takes; it may take a
+	// while.
+	Usage(ctx context.Context) (Usage, error)
 	// Close ends the connection.
 	Close() error
 }

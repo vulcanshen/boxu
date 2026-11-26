@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/charmbracelet/bubbletea v1.3.10
-	github.com/vulcanshen/terminu-go v1.3.8
+	github.com/vulcanshen/terminu-go v1.3.9-beta.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 

@@ -135,7 +135,11 @@ func newBoxu(w World) *boxu {
 	b.browse = b.a.AddScreen(&terminu.Screen{Name: "Browse", Key: "B", Desc: "everything, kind by kind",
 		Panels: []*terminu.Panel{b.pKinds, b.pList, b.pDetail}, Layout: browseLayout, NarrowBelow: 60})
 
-	b.pMonitor = &terminu.Panel{Label: "Pins", Body: b.grid, Stream: true, Actions: b.monitorActions()}
+	b.pMonitor = &terminu.Panel{Label: "Pins", Body: b.grid, Stream: true, Actions: b.monitorActions(),
+		// The one panel of its screen: the digits are its pages (the user's
+		// decision of 2026-11-26).
+		Digits: &terminu.Digits{Count: b.grid.pages, Hint: "page", Desc: "go to page N",
+			Do: func(n int) tea.Cmd { b.grid.turn(n - 1); return nil }}}
 	b.monitor = b.a.AddScreen(&terminu.Screen{Name: "Monitor", Key: "M", Desc: "the logs of pinned containers",
 		Panels: []*terminu.Panel{b.pMonitor}})
 

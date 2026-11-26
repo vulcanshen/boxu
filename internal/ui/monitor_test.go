@@ -209,16 +209,35 @@ func TestMonitorScrollsByPage(t *testing.T) {
 		if !d.Has(" 3 of 3 ") {
 			t.Error("G did not go to the last page")
 		}
+		// The digits go straight to a page, and the hint says so after Enter.
+		if !d.Has("Enter:view 1–3:page z:zoom") {
+			t.Errorf("the hint does not say what the digits do: %q", d.Screen()[34])
+		}
+		d.Press("2")
+		waitFor(t, d, "hello from svc-5")
+		if !d.Has(" 2 of 3 ") || !d.Has(" svc-8 ") {
+			t.Error("2 did not go to the second page")
+		}
+		d.Press("1", "7") // there is no seventh page
+		if !d.Has(" 1 of 3 ") {
+			t.Error("1 did not go to the first page, or 7 left it")
+		}
 		d.Press("?")
-		if !d.Has("the page before, after") || !d.Has("the first page, the last") {
+		if !d.Has("the page before, after") || !d.Has("the first page, the last") || !d.Has("go to page N") {
 			t.Error("? leaves out the keys that turn the pages")
 		}
 	})
 	one := monitor(t, fleet(t, 3, 3), 100, 36)
 	waitFor(t, one, "hello from svc-3")
-	one.Press("PgDn", "G")
-	if one.Has(" 1 of 1 ") || !one.Has(" svc-1 ") {
-		t.Error("one page says which page it is, or a page key left it")
+	one.Press("PgDn", "G", "2")
+	if one.Has(" 1 of 1 ") || !one.Has(" svc-1 ") || one.Has(":page") {
+		t.Error("one page says which page it is, has a hint for the digits, or a page key left it")
+	}
+	many := monitor(t, fleet(t, 40, 40), 100, 36)
+	waitFor(t, many, "hello from svc-4")
+	many.Press("9")
+	if !many.Has("1–9:page") || !many.Has(" 9 of 10 ") {
+		t.Error("above nine pages the digits are not 1–9, or 9 did not go to the ninth")
 	}
 }
 

@@ -164,6 +164,7 @@ On the Monitor screen:
 | `Enter` | Open the log to scroll, search (`/`) and copy (`v`, `y`); it goes on following |
 | `z` | Zoom: this log alone; again for the page |
 | `PgUp\|PgDn`, `gg\|G` | The page before, after; the first page, the last. The frame's bottom right says which page it is: `2 of 3` |
+| `1`–`9` | Go to that page |
 | `D` | Drag: hold this log, move it with `h\|l` and `j\|k`, `Enter` drops it, `Esc` puts it back |
 | `m` | Move this log to the start |
 | `p` | Unpin it |

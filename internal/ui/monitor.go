@@ -292,9 +292,7 @@ func (g *grid) Key(key string, _ tea.KeyMsg) (bool, tea.Cmd) {
 
 // turn goes to a page, the first cell of it: the pages are what the panel
 // scrolls by (the user's decision of 2026-11-26). Past the first or the last
-// page it stays there.
-// TODO(tgo): 1-9 go to that page and the hint says so (1–3:page), once the one
-// panel of a screen may take the digits (Panel.Digits).
+// page it stays there. The digits come here too (Panel.Digits).
 func (g *grid) turn(page int) {
 	if page = max(min(page, g.pages()-1), 0); page != g.focus/perPage {
 		g.focus = page * perPage

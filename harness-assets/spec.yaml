@@ -299,10 +299,9 @@ tasks:
     tdp: [tdp K12, tdp panel.1, tdp K6]
     remark:
       - "user 2026-11-26 定的（terminu session 轉達），取代 spec 1 的 Pager mode 與分隔線右邊的頁碼：頁是這個 panel 捲動的單位，PgUp|PgDn（u|d）一次一頁、到頭尾就停，gg|G 到第一頁、最後一頁，位置寫成捲動位置（tdp panel.1 的右下角）。review 時這一題是定好的"
-      - note: |
-          panel 上的數字鍵是 tdp K1 的（跳 panel）。user 接受讓「畫面上唯一拿得到 focus 的 panel」收數字鍵（2–9 沒有 panel 可跳，1 就是自己），
-          terminu-go 要開 API，等它的 beta。在那之前：1–9 不作用，hint 沒有 1–3:page，翻頁用 PgUp|PgDn、gg|G 與 h|l 過邊。程式裡標 TODO(tgo)
-        issue: terminu session（2026-11-26，tgo：唯一的 panel 收數字鍵與它的 hint）
+      - |
+        panel 上的數字鍵是 tdp K1 的（跳 panel）。user 接受讓「畫面上唯一拿得到 focus 的 panel」收數字鍵（2–9 沒有 panel 可跳，1 就是自己），
+        terminu-go v1.3.9-beta.1 為此開了 Panel.Digits（它的 CHANGELOG：from boxu, the user; tdp is unchanged）：hint 的那一對與 ? 的那一列是 lib 寫的
   - id: 38
     spec: 1
     request: "Monitor 的格子上按 Enter 才能捲動：j|k、u|d、gg|G，/ 搜尋、n|N，v 選取、y 複製，Esc 一次退一層；期間新的 log 照樣在收，離開後回到跟著最新的"

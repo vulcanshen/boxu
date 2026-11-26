@@ -66,7 +66,10 @@ func TestConfigValueDoesNotFit(t *testing.T) {
 		t.Errorf("config.yaml is %q", got)
 	}
 	d.Press("!")
-	if !d.Has("Not read: refesh in") || !d.Has("delete it if you don't need it") || !d.Has("input_tab_width") {
+	// The path is as long as the temp directory's: the entry folds where it
+	// will, so its words are looked for with the folds taken out.
+	log := strings.Join(strings.FieldsFunc(strings.Join(d.Screen(), " "), func(r rune) bool { return r == ' ' || r >= 0x2500 && r <= 0x257F }), " ")
+	if !strings.Contains(log, "Not read: refesh in") || !strings.Contains(log, "delete it if you don't need it") || !strings.Contains(log, "input_tab_width") {
 		t.Error("the App Log does not have the key that is not read, or the value that did not fit")
 	}
 }

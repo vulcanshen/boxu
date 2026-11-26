@@ -24,7 +24,7 @@ type kindDef struct {
 	article string // "a container": how a hint names one of them
 	empty   string // what its empty list says (tdp screen.8)
 	columns []terminu.Column
-	tabs    []string // [3]'s tabs after INFO
+	tabs    []int // [3]'s tabs in their order; INFO alone when there are none
 }
 
 // The columns of each kind's list. Drop is the order a column goes when the
@@ -46,7 +46,7 @@ var kindDefs = [kindCount]kindDef{
 			{Title: "Created", Drop: 1},
 		}},
 	kindContainers: {name: "Containers", glyph: "\U000F01A7", article: "a container", empty: "No containers",
-		tabs: []string{"Relatives", "Log"},
+		tabs: []int{tabLog, tabRelatives, tabInfo},
 		columns: []terminu.Column{
 			{Title: "Name", Shrink: true, Middle: true},
 			{Title: "Status"},
@@ -55,7 +55,7 @@ var kindDefs = [kindCount]kindDef{
 			{Title: "Owner", Drop: 1},
 		}},
 	kindImages: {name: "Images", glyph: "\U000F03D7", article: "an image", empty: "No images",
-		tabs: []string{"Relatives"},
+		tabs: []int{tabRelatives, tabInfo},
 		columns: []terminu.Column{
 			{Title: "Name:Tag", Shrink: true},
 			{Title: "In use", Number: true},
@@ -64,7 +64,7 @@ var kindDefs = [kindCount]kindDef{
 			{Title: "ID", Drop: 1},
 		}},
 	kindNetworks: {name: "Networks", glyph: "\U000F0317", article: "a network", empty: "No networks",
-		tabs: []string{"Relatives"},
+		tabs: []int{tabRelatives, tabInfo},
 		columns: []terminu.Column{
 			{Title: "Name", Shrink: true},
 			{Title: "In use", Number: true},
@@ -72,7 +72,7 @@ var kindDefs = [kindCount]kindDef{
 			{Title: "Subnet", Drop: 1},
 		}},
 	kindVolumes: {name: "Volumes", glyph: "\U000F01BC", article: "a volume", empty: "No volumes",
-		tabs: []string{"Relatives"},
+		tabs: []int{tabRelatives, tabInfo},
 		columns: []terminu.Column{
 			{Title: "Name", Shrink: true, Middle: true},
 			{Title: "In use", Number: true},

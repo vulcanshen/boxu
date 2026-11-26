@@ -18,8 +18,8 @@ built: Docker, Podman, containerd (through `nerdctl`) and CRI-O (through `crictl
 
 - **One list of kinds, always the same**: Compose, Pods, Containers, Images, Networks, Volumes and Contexts. Move the
   cursor and the list beside it follows.
-- **Details under the list**: the item under the cursor, in tabs: its info, its relatives, and for a container its
-  log, following the newest line.
+- **Details under the list**: the item under the cursor, in tabs: for a container its log, following the newest
+  line, then its relatives and its info.
 - **Relatives**: what a container uses (its image, networks, volumes, compose project) and which containers use an
   image, a network or a volume. `Enter` on one takes you to it; `Esc` brings you back.
 - **Compose projects**: `Enter` on a project goes into its containers.

@@ -1,9 +1,9 @@
-id: 4
+id: 5
 from: v1.3.6
 to: v1.3.7
 tasks:
   - id: 1
-    spec: 1
+    spec: 5
     request: 多畫面 app：Browse 與 Monitor 兩個畫面用 chip 列切換；Browse 是三個 panel，上排 [1] KINDS（小欄）＋ [2] 清單，下排 [3] 全寬
     tdp: [tdp screen.1, tdp screen.2, tdp screen.3, tdp screen.5, tdp L1, tdp L3, tdp L5, tdp K1, tdp K2, tdp M4, tdp panel.1, tdp panel.13, tdp P3]
     remark:
@@ -13,13 +13,15 @@ tasks:
         │ Compose      3 │┃ NAME        STATUS    IMAGE   PORTS  ┃
         │ Containers  12 │┃ shop-web-1  running   web:dev 8080   ┃
         └────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-        ┌[3] INFO  RELATIVES  LOG──────────────────────────────┐
+        ┌[3] LOG  RELATIVES  INFO──────────────────────────────┐
         │ …                                                    │
         └──────────────────────────────────────────────────────┘
       - "[1] 寬 23 欄（最長的種類 Containers 加 icon、兩格、表頭 COUNT，再加框、留白與 cursor 的箭頭；idea.md 估的 16 欄放不下數量那一欄），其餘給 [2]；[3] 全寬。NarrowBelow 設 60：60 欄時三塊照樣並排（tdp L1）"
       - 畫面的切換是 global operation：[B]rowse、[M]onitor（tdp M4、P3），chip 列由 lib 畫
       - "[2] 跟著 [1] 的 cursor 換種類，[3] 跟著 [2] 的 cursor 換那一項（tdp panel.13 的明細，List.OnMove）；focus 不動"
       - idea.md 畫的 [3] 上框（名稱在左、分頁靠右）不照畫：panel 的 tab 照 tdp panel.4 的膠囊串接在 [N] 後面
+      - "[3] 的 tab 順序是 LOG、RELATIVES、INFO（user 2026-11-26），一個種類只有對它有意義的那幾個、順序不變：Containers 三個都有，Images、Networks、Volumes 是 RELATIVES、INFO，其他只有 INFO"
+      - "[3] 停在哪個 tab：使用者上次選的那個（h|l 選的；還沒選過算 LOG），這個種類沒有它時停在這個種類的第一個。理由：照位置記的話，換種類時同一個位置會變成另一個 tab"
   - id: 2
     spec: 1
     request: "tdp E1：命令列 boxu version、boxu help、boxu update、boxu iconwidth"

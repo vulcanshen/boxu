@@ -49,6 +49,7 @@ type boxu struct {
 	inside    *terminu.List            // [2]'s body inside a compose project or a pod: its containers
 	info      *terminu.Pager           // [3] INFO
 	relatives *terminu.List            // [3] RELATIVES
+	tab       int                      // the tab of [3] the user last chose
 	logPager  *terminu.Pager           // [3] LOG
 
 	items    map[string]item // what each row of [2] stands for, by the row's ID
@@ -110,9 +111,9 @@ func newBoxu(w World) *boxu {
 	b.relatives = &terminu.List{Columns: []terminu.Column{{Title: "Name", Shrink: true}, {Title: "Detail", Shrink: true, Drop: 1}},
 		EmptyFact: "No relatives"}
 
-	onRelatives := func() bool { return b.pDetail.Tab != tabRelatives }
+	onRelatives := func() bool { return b.detailTab() != tabRelatives }
 	b.pDetail = &terminu.Panel{MinWidth: 30, MinHeight: 5, OnEsc: b.back, EscDesc: "back to where you came from",
-		OnTab: func(int) tea.Cmd { b.showDetail(); return b.flush(nil) },
+		OnTab: func(int) tea.Cmd { b.tab = b.detailTab(); b.showDetail(); return b.flush(nil) },
 		Actions: []terminu.Action{
 			{Key: "Enter", Label: "View", Desc: "these lines, to scroll, search and copy", Scope: terminu.PanelScope, Hint: "view",
 				Hidden: func() bool { _, _, ok := b.currentItem(); return !ok || !onRelatives() }, Do: b.view},
@@ -303,7 +304,6 @@ func (b *boxu) showKind(k kind) {
 	b.kind = k
 	b.pList.Label = d.name
 	b.pList.Body = b.shown()
-	b.pDetail.Label = "Info"
 
 	// What [2] says while it has nothing to show (tdp screen.8, panel.15).
 	list := b.lists[k]

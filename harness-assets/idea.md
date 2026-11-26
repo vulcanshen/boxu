@@ -79,8 +79,9 @@
   - Compose、Pod 那一列：往下鑽到它的 container。
   - Container、Image、Network、Volume 那一列：focus 到 [3]。
 - [ ] **[3] 的分頁（`h|l` 切換）**：
-  - Container：info／relatives／log。
-  - Image、Network、Volume：info／relatives。
+  - Container：log／relatives／info。
+  - Image、Network、Volume：relatives／info。
+  - 順序是 user 2026-11-26 定的：「panel 3, tab 順序，logs > relatives > info」（原本是 info／relatives／log）。
 - [ ] **relatives**：
   - container 的 relatives 列出它的 image、network、volume，以及屬於哪個 compose project 或 pod。
   - image、network、volume 的 relatives 列出在用它的 container。

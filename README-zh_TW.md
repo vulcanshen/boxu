@@ -17,7 +17,7 @@ Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著�
 ## 特色
 
 - **種類的清單固定不變**：Compose、Pods、Containers、Images、Networks、Volumes、Contexts。cursor 一移動，旁邊的清單就跟著換。
-- **明細就在清單下面**：cursor 那一項的內容分成幾個分頁：info、relatives，container 還有 log，會一直跟著最新的一行。
+- **明細就在清單下面**：cursor 那一項的內容分成幾個分頁：container 最前面是 log，會一直跟著最新的一行，再來是 relatives、info。
 - **relatives**：一個 container 用了哪些東西（image、network、volume、所屬的 compose project），以及一個 image、network、
   volume 被哪些 container 用。在上面按 `Enter` 就跳到那一項，按 `Esc` 回到原處。
 - **compose project**：在 project 上按 `Enter`，進去看它的 container。

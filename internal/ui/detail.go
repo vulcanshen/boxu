@@ -46,12 +46,28 @@ type step struct {
 	to    string // the row the jump went to: Esc goes back only from there
 }
 
-// The tabs of [3].
+// The tabs of [3], in the order they are drawn. A kind has some of them.
 const (
-	tabInfo = iota
+	tabLog = iota
 	tabRelatives
-	tabLog
+	tabInfo
 )
+
+var tabNames = [...]string{tabLog: "Log", tabRelatives: "Relatives", tabInfo: "Info"}
+
+// detailTabs are the tabs [3] has for the kind [2] shows.
+func (b *boxu) detailTabs() []int {
+	if tabs := kindDefs[b.detailKind()].tabs; tabs != nil {
+		return tabs
+	}
+	return []int{tabInfo}
+}
+
+// detailTab is the tab [3] is on.
+func (b *boxu) detailTab() int {
+	tabs := b.detailTabs()
+	return tabs[min(b.pDetail.Tab, len(tabs)-1)]
+}
 
 const (
 	logTail = 200  // the lines of a log shown as it opens
@@ -117,15 +133,21 @@ func (b *boxu) currentItem() (item, string, bool) {
 // (tdp panel.13): it follows the cursor, the focus staying where it is.
 func (b *boxu) showDetail() {
 	it, id, ok := b.currentItem()
-	tabs := kindDefs[b.detailKind()].tabs
-	b.pDetail.Tabs = tabs
-	b.pDetail.Tab = min(b.pDetail.Tab, len(tabs))
+	// The tab the user last chose where the kind has it, else the kind's first.
+	tabs := b.detailTabs()
+	b.pDetail.Label, b.pDetail.Tabs, b.pDetail.Tab = tabNames[tabs[0]], nil, 0
+	for i, t := range tabs[1:] {
+		b.pDetail.Tabs = append(b.pDetail.Tabs, tabNames[t])
+		if t == b.tab {
+			b.pDetail.Tab = i + 1
+		}
+	}
 	b.pDetail.Name, b.pDetail.Stream, b.pDetail.Fail = "", false, nil
 	b.pDetail.Loading, b.pDetail.LoadingText = false, ""
 	if ok {
 		b.pDetail.Name = it.name
 	}
-	tab := b.pDetail.Tab
+	tab := tabs[b.pDetail.Tab]
 	if tab != tabLog || !ok {
 		b.stopLog()
 	}
@@ -625,7 +647,7 @@ func (b *boxu) jump() tea.Cmd {
 		return b.a.Toast(terminu.Warning, r.Cells[0]+" is not there any more")
 	}
 	_, from, _ := b.currentItem()
-	b.steps = append(b.steps, step{kind: b.kind, drill: b.drill, row: from, tab: b.pDetail.Tab, to: r.ID})
+	b.steps = append(b.steps, step{kind: b.kind, drill: b.drill, row: from, tab: b.tab, to: r.ID})
 	b.goTo(target.kind, nil, r.ID)
 	return b.flush(nil)
 }
@@ -653,7 +675,7 @@ func (b *boxu) back() tea.Cmd {
 			b.steps = nil // the user went elsewhere since: nothing to go back to
 			return nil
 		}
-		b.pDetail.Tab = last.tab
+		b.tab = last.tab
 		b.goTo(last.kind, last.drill, last.row)
 		return b.flush(func() tea.Msg { return nil })
 	}
@@ -668,12 +690,12 @@ func (b *boxu) view() tea.Cmd {
 		return nil
 	}
 	title, lines := "Info", b.info.Lines()
-	if b.pDetail.Tab == tabLog {
+	if b.detailTab() == tabLog {
 		title, lines = "Log", b.logPager.Lines()
 	}
-	v := &terminu.Viewer{Title: title, Subject: it.name, Lines: append([]string(nil), lines...), NoNumbers: b.pDetail.Tab != tabLog}
+	v := &terminu.Viewer{Title: title, Subject: it.name, Lines: append([]string(nil), lines...), NoNumbers: b.detailTab() != tabLog}
 	cmd := b.a.Viewer(v)
-	if b.pDetail.Tab == tabLog {
+	if b.detailTab() == tabLog {
 		v.ScrollTo(len(lines) - 1) // a log is read from its end
 	}
 	return cmd

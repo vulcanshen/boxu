@@ -34,7 +34,7 @@ func TestDrillIntoCompose(t *testing.T) {
 		if row(d, "\U000F0328 shop") == "" || row(d, "shop-db-1", "postgres:16") == "" || row(d, "shop-web-1", "shop/web:dev") == "" || d.Has("api:latest") {
 			t.Fatal("Enter on the project did not go into its containers")
 		}
-		if !d.Has("[2] COMPOSE") || !d.Has("INFO: shop-db-1") || !d.Has("RELATIVES") || !d.Has("LOG") {
+		if !d.Has("[2] COMPOSE") || !d.Has("LOG: shop-db-1") || !d.Has("RELATIVES") || !d.Has("INFO") {
 			t.Error("inside the project [3] is not a container's")
 		}
 		if !focusIs(d, "go into it, or to its details") {
@@ -86,30 +86,62 @@ func TestPods(t *testing.T) {
 	}
 }
 
+// [3]'s tabs are LOG, RELATIVES, INFO in that order, a kind having those
+// that mean something for it; [3] opens on the first one, and the tab the
+// user chose stays as [2] goes to other kinds that have it.
+func TestDetailTabs(t *testing.T) {
+	_, d := startBoxu(t, shop(t.TempDir()), 130, 44, "shop-web-1")
+	d.Press("Enter", "G") // shop-web-1
+	head := row(d, "LOG: shop-web-1")
+	if r, i := strings.Index(head, "RELATIVES"), strings.Index(head, "INFO"); r < 0 || i < r {
+		t.Fatalf("the tabs of a container are %q", head)
+	}
+	if d.Has("NAME      shop-web-1") {
+		t.Error("a container does not open on its log")
+	}
+	d.Press("1", "j", "2") // Images: no log, so its relatives
+	head = row(d, "RELATIVES: api:latest")
+	if !strings.Contains(head, "INFO") || strings.Contains(head, "LOG") || !d.Has("DETAIL") {
+		t.Errorf("an image opens on %q", head)
+	}
+	d.Press("3", "l") // INFO, chosen
+	if d.Has("DETAIL") {
+		t.Fatal("l did not go to INFO")
+	}
+	d.Press("1", "k", "2") // back on Containers: still INFO
+	if !d.Has("LOG: shop-web-1") || !d.Has("STATE     Up 2 hours") {
+		t.Error("the tab chosen did not stay")
+	}
+	d.Press("1", "g", "g") // Compose has INFO alone
+	if !d.Has("INFO: shop") || d.Has("RELATIVES") {
+		t.Error("a project has more than its info")
+	}
+}
+
 // [3] INFO follows [2]'s cursor: a container, an image, a network, a volume
 // (tdp panel.13).
 func TestInfo(t *testing.T) {
 	f := shop(t.TempDir())
 	f.engines["docker/orbstack"].usage = box.Usage{Images: 639_000_000, Volume: map[string]int64{"leftover": 52_000_000}}
 	_, d := startBoxu(t, f, 130, 44, "shop-web-1")
-	d.Press("Enter", "G") // shop-web-1
-	for _, line := range []string{"INFO: shop-web-1", "NAME      shop-web-1", "ID        c1", "CONTEXT   orbstack (docker)", "IMAGE     shop/web:dev",
+	d.Press("Enter", "G", "3", "l", "l") // shop-web-1, its info
+	for _, line := range []string{"LOG: shop-web-1", "NAME      shop-web-1", "ID        c1", "CONTEXT   orbstack (docker)", "IMAGE     shop/web:dev",
 		"STATE     Up 2 hours", "OWNER     shop", "PORTS     8080→80", "NETWORKS  shop_default", "com.docker.compose.project=shop"} {
 		if !d.Has(line) {
 			t.Errorf("the container's info leaves out %q", line)
 		}
 	}
 	d.Press("1", "j", "2", "G") // Images, shop/web:dev
-	if !d.Has("INFO: shop/web:dev") || !d.Has("SIZE     120.0 MB") || !d.Has("IN USE   1 container") {
+	if !d.Has("RELATIVES: shop/web:dev") || !d.Has("SIZE     120.0 MB") || !d.Has("IN USE   1 container") {
 		t.Error("the image's info is not the image's")
 	}
 	d.Press("1", "j", "2", "G") // Networks, spare
-	if !d.Has("INFO: spare") || !d.Has("SUBNET   172.19.0.0/16") || !d.Has("IN USE   0 containers") {
+	if !d.Has("RELATIVES: spare") || !d.Has("SUBNET   172.19.0.0/16") || !d.Has("IN USE   0 containers") {
 		t.Error("the network's info is not the network's")
 	}
 	d.Press("1", "j", "2") // Volumes, leftover: its size is asked of the engine
 	waitFor(t, d, "52.0 MB")
-	if !d.Has("INFO: leftover") || !d.Has("MOUNTPOINT  /var/lib/docker/volumes/leftover/_data") {
+	if !d.Has("RELATIVES: leftover") || !d.Has("MOUNTPOINT  /var/lib/docker/volumes/leftover/_data") {
 		t.Error("the volume's info is not the volume's")
 	}
 }
@@ -161,7 +193,7 @@ func TestRelatives(t *testing.T) {
 			t.Fatal("the container's relatives are not what it uses")
 		}
 		d.Press("j", "Enter") // the network
-		if !d.Has("[2] NETWORKS") || !d.Has("INFO: shop_default") || row(d, "CONTAINERS", "┃") == "" ||
+		if !d.Has("[2] NETWORKS") || !d.Has("RELATIVES: shop_default") || row(d, "CONTAINERS", "┃") == "" ||
 			row(d, "shop-db-1", "running", "┃") == "" || row(d, "shop-web-1", "running", "┃") == "" {
 			t.Fatal("Enter on a relative did not take [2] and [3] to it")
 		}
@@ -169,19 +201,19 @@ func TestRelatives(t *testing.T) {
 			t.Error("the focus left [3]")
 		}
 		d.Press("G", "Enter") // shop-web-1, from the network's containers
-		if !d.Has("[2] CONTAINERS") || !d.Has("INFO: shop-web-1") {
+		if !d.Has("[2] CONTAINERS") || !d.Has("LOG: shop-web-1") {
 			t.Error("Enter on a container among the relatives did not go to it")
 		}
 		d.Press("Esc")
-		if !d.Has("[2] NETWORKS") || !d.Has("INFO: shop_default") {
+		if !d.Has("[2] NETWORKS") || !d.Has("RELATIVES: shop_default") {
 			t.Error("Esc did not go back one step")
 		}
 		d.Press("Esc")
-		if !d.Has("[2] CONTAINERS") || !d.Has("INFO: shop-db-1") || row(d, "NETWORKS", "┃") == "" {
+		if !d.Has("[2] CONTAINERS") || !d.Has("LOG: shop-db-1") || row(d, "NETWORKS", "┃") == "" {
 			t.Error("Esc did not go back to where the first jump came from")
 		}
 		d.Press("Esc")
-		if !d.Has("INFO: shop-db-1") || d.Quit() {
+		if !d.Has("LOG: shop-db-1") || d.Quit() {
 			t.Error("Esc with nowhere to go back to did something")
 		}
 	})
@@ -190,8 +222,8 @@ func TestRelatives(t *testing.T) {
 // An image's relatives are the containers that use it.
 func TestRelativesOfImage(t *testing.T) {
 	_, d := startBoxu(t, shop(t.TempDir()), 130, 44, "shop-web-1")
-	d.Press("j", "Enter", "j", "j", "3", "l") // Images, postgres:16
-	if !d.Has("INFO: postgres:16") || row(d, "shop-db-1", "running", "┃") == "" || d.Has("No relatives") {
+	d.Press("j", "Enter", "j", "j", "3") // Images, postgres:16: its relatives come first
+	if !d.Has("RELATIVES: postgres:16") || row(d, "shop-db-1", "running", "┃") == "" || d.Has("No relatives") {
 		t.Error("the image's relatives are not the containers that use it")
 	}
 	d.Press("2", "k") // old:1, used by nobody
@@ -212,7 +244,7 @@ func TestLog(t *testing.T) {
 		log.WriteString("GET /cart 500 the last line\n")
 		f.engines["docker/orbstack"].logs = map[string]string{"c1": log.String(), "c2": "ready for connections\n"}
 		_, d := startBoxu(t, f, 120, 40, "shop-web-1")
-		d.Press("Enter", "G", "3", "l", "l")
+		d.Press("Enter", "G", "3") // the log is the first tab
 		waitFor(t, d, "GET /cart 500 the last line")
 		if !d.Has("of 61") {
 			t.Error("the log's scroll position is not there")

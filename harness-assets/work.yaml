@@ -1,16 +1,18 @@
 tasks:
   - id: 1
-    spec: 1
+    spec: 5
     implementation: |
       兩個畫面（tgo Screen）：Browse（global 熱鍵 B，說明 everything, kind by kind）、Monitor（M，the logs of pinned containers）；chip 列、global operation popup 裡的兩列與 [q]uit 都是 lib 畫的
       啟動時在 Browse，[1] 的 cursor 在 Containers
       Browse 三個 panel，Screen.Layout 給預設版面：[1] KINDS 寬 23 欄、[2] 佔上排其餘寬度，上排高度是 panel 區的 4/10（至少 5 列）；[3] 在下排、全寬。NarrowBelow 60
       [1] KINDS：一般清單（tgo List），欄位 KIND、COUNT，七列固定：Compose、Pods、Containers、Images、Networks、Volumes、Contexts，名稱前面一個 Nerd Font icon
       [2]：label 是 [1] cursor 那個種類的名字（CONTAINERS、IMAGES……），body 是那個種類自己的清單（各有自己的欄位、cursor 與篩選）；[1] 的 cursor 一移動（List.OnMove）就換，focus 不動
-      [3]：label INFO，後面的 tab 跟著種類換（Containers：RELATIVES、LOG；Images、Networks、Volumes：RELATIVES；其他沒有），h|l 切換
+      [3] 的 tab 照 LOG、RELATIVES、INFO 的順序，跟著種類換：Containers（包括鑽進 project 或 pod 之後的）三個都有，Images、Networks、Volumes 是 RELATIVES、INFO，其他只有 INFO；第一個是 panel 的 label，其餘是 Panel.Tabs，h|l 切換
+      [3] 停在使用者上次用 h|l 選的那個 tab（還沒選過算 LOG）；這個種類沒有它時停在這個種類的第一個，記著的那個不變，回到有它的種類又是它
       [1] 上的 Enter（[Enter] Open，hint Enter:open）：focus 移到 [2]（Panel.Details、Action.ToDetails）
       Monitor 目前是一個 panel（[1] PINS），沒有 pin 時的空狀態見 task 42
     test:
+      - TestDetailTabs
       - TestBrowseLayout
       - TestListFollowsKind
       - TestEnterOnKindGoesToList
@@ -203,7 +205,7 @@ tasks:
   - id: 13
     spec: 1
     implementation: |
-      [3] 的第一個 tab INFO：tgo Pager，一列一個 label 與值，label Blue、大寫、補到同寬，後面兩格接值；清單（ports、networks、mounts、labels、tags、containers）一項一列，第二項起 label 留白。跟著 [2] 的 cursor 即時換（List.OnMove），panel 的名稱是那一項的名字（[3] INFO: shop-web-1）；內容沒變時不重設，捲到哪裡留在哪裡
+      [3] 的 tab INFO：tgo Pager，一列一個 label 與值，label Blue、大寫、補到同寬，後面兩格接值；清單（ports、networks、mounts、labels、tags、containers）一項一列，第二項起 label 留白。跟著 [2] 的 cursor 即時換（List.OnMove），panel 的名稱是那一項的名字，接在第一個 tab 後面（[3] LOG: shop-web-1）；內容沒變時不重設，捲到哪裡留在哪裡
       Container：NAME、ID、CONTEXT、IMAGE、COMMAND、STATE（引擎的原話，例 Up 2 hours）、CREATED（日期與多久以前）、OWNER、PORTS、NETWORKS、MOUNTS（來源 → 目的地（種類））、LABELS
       Image：NAME、ID、CONTEXT、TAGS、SIZE、CREATED、IN USE；Network：NAME、ID、CONTEXT、DRIVER、SUBNET、IN USE；Volume：NAME、CONTEXT、DRIVER、MOUNTPOINT、CREATED、IN USE、SIZE（問引擎的磁碟用量，回來前寫 working it out…、loading icon 轉；引擎沒回報的寫 unknown）
       Compose：NAME、CONTEXT、STATUS、COMPOSE FILE、WORKING DIR、CONTAINERS（名稱與狀態）；Pod：NAME、CONTEXT、ID、STATUS、CREATED、CONTAINERS；Context 見 task 12
@@ -219,7 +221,7 @@ tasks:
       [3] 的 tab RELATIVES（Containers、Images、Networks、Volumes 有）：一般清單，欄位 NAME、DETAIL，分組
       container：IMAGE（它的 image 與大小）、NETWORKS（每個 network 與 driver、subnet）、VOLUMES（掛的 volume 與掛在哪）、COMPOSE 或 POD（它屬於的那一個）；image、network、volume：CONTAINERS（同一個 context 裡用到它的 container 與狀態）；沒有的寫空狀態 No relatives
       只找同一個 context 裡的東西
-      RELATIVES 上的 Enter（[Enter] Go to，hint Enter:go to）：[1] 的 cursor 換到那個種類，[2] 清掉篩選、cursor 放到那一項，[3] 跟著換成它（留在 RELATIVES，那個種類沒有這個 tab 就回 INFO）；focus 留在 [3]。那一項已經不在時 Warning toast「<name> is not there any more」
+      RELATIVES 上的 Enter（[Enter] Go to，hint Enter:go to）：[1] 的 cursor 換到那個種類，[2] 清掉篩選、cursor 放到那一項，[3] 跟著換成它（留在 RELATIVES，那個種類沒有這個 tab 就是它的第一個）；focus 留在 [3]。那一項已經不在時 Warning toast「<name> is not there any more」
       來的地方記成一疊；[3] 上的 Esc（Panel.OnEsc，key reference 寫 back to where you came from）一次退一步：種類、鑽進去的那一層、cursor 與 tab 都回到跳之前；[2] 已經不在跳過去的那一項上時（使用者自己移走了）就不退、把那一疊清掉；沒有可退的時候什麼都不做
     test:
       - TestRelatives

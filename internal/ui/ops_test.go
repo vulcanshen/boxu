@@ -17,7 +17,7 @@ func onContainer(t *testing.T, f *fakeWorld, name string) *tdptest.Driver {
 	_, d := startBoxu(t, f, 120, 40, "shop-web-1")
 	d.Press("Enter")
 	for range 5 {
-		if d.Has("INFO: " + name) {
+		if d.Has("LOG: " + name) {
 			return d
 		}
 		d.Press("j")

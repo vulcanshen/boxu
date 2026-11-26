@@ -261,13 +261,19 @@ tasks:
     request: "containerd runtime：一個 namespace 就是一個 context；偵測到 Docker 就跳過 moby，k8s.io 改從 CRI 那邊看；network、volume、compose 靠 nerdctl"
     tdp: [tdp P5]
     remark:
-      - 待實測：Mac 上的 containerd 多半在虛擬機裡，socket 不在本機
+      - "整個走 nerdctl（不直接講 containerd 的 gRPC）：network、volume、compose 本來就只有 nerdctl 有，容器與 image 也從它讀，一個 client 一種說法；沒有 nerdctl 時連線的問題寫「nerdctl is not there」與解法"
+      - "client 在引擎那一邊跑：unix:// 的位址在本機跑，ssh://user@host[:port]/<socket 路徑> 用 ssh 到那台跑（containerd 沒有可以轉接的 HTTP API）；ssh 用使用者自己的設定與 key，不問密碼（BatchMode）"
+      - 沒有事件串流，每 3 秒重讀一次；一次重讀是一支 script（一次 ssh），不是一個清單一次
+      - nerdctl 不回報磁碟用量：volume 的 SIZE 寫不出來；nerdctl 自己加的 label（nerdctl/…）與它掛的 resolv.conf、hosts 不列
+      - "偵測只看本機的 /run/containerd/containerd.sock（Linux）；macOS 上沒有，要看虛擬機或遠端的 containerd 就手動加一個 ssh:// 的 context"
   - id: 34
     spec: 1
     request: "CRI-O runtime：/var/run/crio/crio.sock 與 /etc/crictl.yaml 的 runtime-endpoint；有 pod，沒有 network、volume"
     tdp: [tdp P5]
     remark:
-      - 待實測：CRI-O 有沒有事件串流可以接；沒有就定時重讀
+      - "走 crictl（pods、ps -a、images 的 JSON），跟 containerd 一樣在引擎那一邊跑、unix:// 或 ssh://；沒有事件串流，每 3 秒重讀"
+      - "pod 的名稱寫成 <namespace>/<name>（兩個 namespace 可以各有一個同名的 pod）；狀態 Ready、NotReady"
+      - 唯讀（kubelet 管的）：會改東西的操作引擎一律不做，畫面上是停用的（task 30）
   - id: 35
     spec: 1
     request: "Monitor：整個畫面是 grid，只顯示 pin 住、正在跑的 container 的 log；一頁最多 4 格（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2），多的分頁；container 結束那一格消失、後面的往前補；每一格跟著最新的 log；格子框上只寫 container 名稱、不寫 [N]，hjkl 移焦點、在邊上翻頁（換頁見 task 37）"

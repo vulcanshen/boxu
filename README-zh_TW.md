@@ -9,8 +9,8 @@
 
 boxu 把你的 container 引擎裡有什麼，一種一種列出來：compose project、pod、container、image、network、volume；cursor
 勾選的每個 context 都列在同一份清單裡。Docker 的 context 它會自己找到（Docker Desktop、OrbStack、Colima、Rancher
-Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。boxu 還在開發中：Docker 與 Podman 已經接上，接下來是 Apple
-`container`、containerd、CRI-O。
+Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。boxu 還在開發中：Docker、Podman、containerd（透過 `nerdctl`）
+與 CRI-O（透過 `crictl`）已經接上，接下來是 Apple `container`。
 
 ![boxu：左邊是種類，旁邊是 cursor 那個種類的清單，下面是明細](docs/demo.gif)
 

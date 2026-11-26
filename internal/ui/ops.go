@@ -11,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/vulcanshen/boxu/internal/box"
+	"github.com/vulcanshen/boxu/internal/cli"
 	"github.com/vulcanshen/boxu/internal/store"
 	terminu "github.com/vulcanshen/terminu-go"
 )
@@ -39,34 +40,30 @@ func locked(it item) bool {
 	return ctx.Runtime.Features().ReadOnly || ctx.Runtime == box.Containerd && ctx.Namespace == "k8s.io"
 }
 
-// cli is the command line of the context's own client, up to where its
-// subcommand goes: for what needs a terminal or a compose file.
-func cli(ctx box.Context) []string {
+// client is the command line that runs the context's own client with args:
+// for what needs a terminal (tty) or a compose file. containerd's and CRI-O's
+// run where the engine is, over ssh for a far one.
+func client(ctx box.Context, tty bool, args ...string) []string {
 	switch ctx.Runtime {
 	case box.Podman:
 		// By its address, not its name: a context added by hand in boxu is
 		// not a connection podman knows.
 		if ctx.Identity != "" {
-			return []string{"podman", "--url", ctx.Address, "--identity", ctx.Identity}
+			return append([]string{"podman", "--url", ctx.Address, "--identity", ctx.Identity}, args...)
 		}
-		return []string{"podman", "--url", ctx.Address}
-	case box.Containerd:
-		if ctx.Namespace != "" {
-			return []string{"nerdctl", "--namespace", ctx.Namespace}
-		}
-		return []string{"nerdctl"}
-	case box.CRIO:
-		return []string{"crictl"}
+		return append([]string{"podman", "--url", ctx.Address}, args...)
+	case box.Containerd, box.CRIO:
+		return cli.Argv(ctx, tty, args...)
 	case box.Apple:
-		return []string{"container"}
+		return append([]string{"container"}, args...)
 	}
-	return []string{"docker", "--context", ctx.Name}
+	return append([]string{"docker", "--context", ctx.Name}, args...)
 }
 
 // shellCommand is the command line of a shell in a container: bash where
-// the container has it, sh otherwise.
+// the container has it, else sh.
 func shellCommand(ctx box.Context, id string) []string {
-	return append(cli(ctx), "exec", "-it", id, "sh", "-c", "command -v bash >/dev/null 2>&1 && exec bash || exec sh")
+	return client(ctx, true, "exec", "-it", id, "sh", "-c", "command -v bash >/dev/null 2>&1 && exec bash || exec sh")
 }
 
 // run does op on the item's engine in the background: the location row of
@@ -455,20 +452,21 @@ func (b *boxu) compose(sub, doing, done, fail string) func() tea.Cmd {
 		if !ok || it.c == nil {
 			return nil
 		}
-		command := append(cli(it.c.ctx), "compose", "-p", it.name)
+		args := []string{"compose", "-p", it.name}
 		files, dir := b.composeFiles(it)
 		needsFiles := sub == "up" || sub == "pull"
 		if needsFiles {
 			for _, f := range files {
-				command = append(command, "-f", f)
+				args = append(args, "-f", f)
 			}
 		} else {
 			dir = ""
 		}
-		command = append(command, strings.Fields(sub)...)
+		args = append(args, strings.Fields(sub)...)
 		if sub == "up" {
-			command = append(command, "-d")
+			args = append(args, "-d")
 		}
+		command := client(it.c.ctx, false, args...)
 		if !b.w.HasProgram(command[0]) {
 			return b.a.Toast(terminu.Error, "Cannot "+fail+" "+it.name+": "+command[0]+" is not on PATH")
 		}

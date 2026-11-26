@@ -15,5 +15,7 @@ Each release names the version of terminu design (tdp) it follows.
   among the logs with `h|l` and `j|k`, turn the pages with `PgUp|PgDn`, `gg|G` and the digits, zoom one, open it, drag
   it, move it to the start.
 - Podman: its connections are found, pods can be opened, started, stopped and deleted.
+- containerd, a context a namespace, through `nerdctl`; CRI-O through `crictl`, to look at only. Either on this machine or
+  on another over ssh.
 - Contexts: add one by hand with a form, edit it, delete it, test a connection.
 - `boxu version`, `boxu help`, `boxu update` and `boxu iconwidth`.

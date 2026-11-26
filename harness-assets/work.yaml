@@ -258,7 +258,7 @@ tasks:
     spec: 1
     implementation: |
       [2] 的 item operation [S]hell（Containers；沒在跑的停用；Action.Clear，從 menu 來的把 menu 收掉）：開 terminal popup（tgo Terminal，Interactive、Ends），標題 SHELL: <name>，hint Alt-Esc:exit Alt-v:select PgUp:history
-      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --url <位址> [--identity <key>]、nerdctl [--namespace <ns>]、crictl、container）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
+      跑那個 context 的 runtime 自己的 CLI：docker --context <ctx>（podman --url <位址> [--identity <key>]、nerdctl --address <socket> [--namespace <ns>]、crictl --runtime-endpoint unix://<socket>、container；containerd 與 CRI-O 的位址是 ssh:// 時整個指令用 ssh -t 到那台跑）exec -it <id> sh -c …，container 裡有 bash 就換成 bash
       CLI 不在 PATH 上：不開 popup，Error toast「Cannot open a shell in <name>: docker is not on PATH」
       開的時候 App Log 記「Opened a shell in <name>」
     test:
@@ -415,7 +415,7 @@ tasks:
       [x] Delete 先問：DELETE: <name>，「boxu forgets it. What its engine holds stays.」「Delete context <name>?」；Enter 後從 contexts.yaml 與勾選（state.yaml）拿掉，toast「Deleted context <name>」
       [T]est connection：在背景連一次，位置列寫 Testing <name>…；Success toast「<name> answers: docker 29.8.2」或 Error toast「Cannot connect to <name>: <原因>」
       啟動時讀 contexts.yaml：讀不了 App.MoveAside；沒有名字、沒有位址、runtime 不認得、同名重複的那幾筆先 KeepAside 再拿掉重寫，收成 MisfitNotice；機器上已經有同 runtime 同名的 context 時用機器上的
-      目前 runtime 是 docker、podman 的連得上；其他 runtime 的 context 存得進去，連線時說「boxu cannot talk to containerd yet」，等 task 32–34
+      docker、podman、containerd、cri-o 的都連得上；Apple container 還沒接（task 32），它也不能手動加
     test:
       - TestAddContext
       - TestEditAndDeleteContext
@@ -436,3 +436,37 @@ tasks:
       - TestPodman
       - TestDetectPodman
       - TestShellCommand
+  - id: 33
+    spec: 1
+    implementation: |
+      containerd 的引擎（internal/cli 的 Containerd）跑 nerdctl --address <socket> --namespace <ns>：位址是 unix:// 時在本機用 sh -c 跑，ssh://user@host[:port]/<socket> 時用 ssh -o BatchMode=yes -o ConnectTimeout=10 [-p port] user@host 到那台跑，指令整個引號包好給那邊的 shell
+      Info：nerdctl info --format '{{json .}}'；引擎的 ID 是 containerd 的 ID 加 namespace（同一個 containerd 的兩個 namespace 不算同一個引擎）；Features 是 Compose、Networks、Volumes
+      讀清單是一支 script：ps -aq 再 inspect（名稱、image、指令、狀態與 exit code、ports、networks、mounts、label、compose project）、images（同一個 ID 的幾個名稱收成一個 image，<none> 的沒有名稱，大小從「72.78MB」讀）、network ls 再 inspect（subnet；bridge、host、none 算內建的）、volume ls
+      STATUS 寫 Up、Exited (<code>)；nerdctl/ 開頭的 label 與 nerdctl 自己掛的 bind mount 不列
+      沒有事件串流（Events 回 nil），boxu 每 3 秒重讀
+      log：nerdctl logs -f --tail <N> <id>，stdout 與 stderr 併在一起；關掉時把 client 結束
+      操作：start、stop、restart、rm -f、pull -q、rmi、network rm、volume rm；清理是 image prune -f、network prune -f、volume prune -a -f，刪了幾個用清理前後列出的數量算
+      磁碟用量與 pod 回 ErrUnsupported
+      連不上：ssh 自己失敗（exit 255）寫它的最後一行與「Check that ssh reaches <host> without asking (its key, known_hosts)」；找不到 nerdctl 寫「nerdctl is not on this machine／on <host>」與「Install nerdctl there: boxu reads the engine through it」；permission denied 是 Denied（Run boxu with sudo／Use a user there who may use the socket (root)）；socket 不在、連不上是 NotRunning（Start the engine (systemctl start containerd)）；其他的寫 client 的話，拿掉前面的時間與 level
+      偵測：本機有 /run/containerd/containerd.sock 時跑 nerdctl --address … namespace ls -q，一個 namespace 一個 context（名稱＝namespace），default 排第一、其他照名稱；k8s.io 不列，本機有 Docker 的 socket 時 moby 不列；列不出來（沒有 nerdctl、沒權限）就只有 default
+      shell 與 compose 的指令同一個 client（ssh:// 時 shell 多加 -t）
+    test:
+      - TestContainerd
+      - TestProblems
+      - TestArgv
+      - TestDetect
+      - TestShellCommand
+  - id: 34
+    spec: 1
+    implementation: |
+      CRI-O 的引擎（internal/cli 的 CRIO）跑 crictl --runtime-endpoint unix://<socket>，在本機或用 ssh 到那台跑，同 task 33
+      Info：crictl version 的 RuntimeName、RuntimeVersion；Features 是 Pods 與 ReadOnly
+      讀清單是一支 script：pods -o json（名稱寫 <namespace>/<name>，SANDBOX_READY 是 Ready、其他 NotReady，建立時間是奈秒）、ps -a -o json（名稱、image、狀態 running／exited／created／unknown、屬於哪個 pod、label）、images -o json（名稱、大小）
+      沒有事件串流，每 3 秒重讀；log 是 crictl logs -f --tail <N> <id>
+      會改東西的操作、磁碟用量都回 ErrUnsupported
+      偵測：/etc/crictl.yaml 的 runtime-endpoint 是 unix:// 而且有 crio 字樣就用它，不然 /var/run/crio/crio.sock 在就用它；context 叫 crio
+    test:
+      - TestCRIO
+      - TestDetect
+      - TestArgv
+      - TestReadOnlyContext

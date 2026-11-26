@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/vulcanshen/boxu/internal/box"
+	"github.com/vulcanshen/boxu/internal/cli"
 	"github.com/vulcanshen/boxu/internal/docker"
 	"github.com/vulcanshen/boxu/internal/store"
 )
@@ -48,7 +49,14 @@ func realWorld() World {
 				conns, _ = exec.CommandContext(ctx, "podman", "system", "connection", "list", "--format", "json").Output()
 			}
 			exists := func(path string) bool { _, err := os.Stat(path); return err == nil }
-			return append(docker.Detect(home, os.Getenv), docker.DetectPodman(conns, os.Getenv, exists)...)
+			run := func(name string, args ...string) ([]byte, error) {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				return exec.CommandContext(ctx, name, args...).Output()
+			}
+			found := append(docker.Detect(home, os.Getenv), docker.DetectPodman(conns, os.Getenv, exists)...)
+			found = append(found, cli.DetectContainerd(exists, run, exists(strings.TrimPrefix(docker.DefaultSocket, "unix://")))...)
+			return append(found, cli.DetectCRIO(exists, os.ReadFile)...)
 		},
 		Open: func(c box.Context) (box.Engine, error) {
 			switch c.Runtime {
@@ -56,6 +64,10 @@ func realWorld() World {
 				return docker.Open(c.Address)
 			case box.Podman:
 				return docker.OpenPodman(c.Address, c.Identity)
+			case box.Containerd:
+				return cli.OpenContainerd(c)
+			case box.CRIO:
+				return cli.OpenCRIO(c)
 			}
 			return nil, &box.Problem{State: box.Unreachable, Why: "boxu cannot talk to " + string(c.Runtime) + " yet"}
 		},

@@ -1,6 +1,6 @@
-id: 3
-from: 0
-to: v1.3.6
+id: 4
+from: v1.3.6
+to: v1.3.7
 tasks:
   - id: 1
     spec: 1
@@ -322,7 +322,7 @@ tasks:
     remark:
       - "Monitor 的 `[z]oom` 是這個 panel 自己的動作（蓋過 global 的 z）：只畫 focus 那一格、佔滿整個 panel，hjkl 照樣換格，再按一次回到一頁四格"
   - id: 40
-    spec: 1
+    spec: 4
     request: "Monitor 的 Drag mode：D 拿起焦點那一格，hjkl 搬動，推到邊再按就跨頁；Enter 放下、Esc 放回原位"
     tdp: []
     remark:
@@ -330,7 +330,7 @@ tasks:
           tdp 的 Drag 是清單上的一維搬動（tdp panel.8）；二維 grid 的 Drag tdp 沒寫。
           交給 terminu session 問過 user：照 idea.md 做，tdp 不改、不開缺口
         issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
-      - "app 自己的模式 Drag（Panel.EnterMode）：拿著的那一格框換成模式色 Yellow；h|l 往前、往後一格（照順序，過了一頁的最後一格就到下一頁，最後一格再往後回到第一格），j|k 上下一列；Enter 放下並寫 pins.yaml，Esc 放回原位"
+      - "app 自己的模式 Dragging（Panel.EnterMode；tdp v1.3.7 起模式用 -ing 命名，動作那一列還是 [D]rag）：拿著的那一格框換成模式色 Yellow；h|l 往前、往後一格（照順序，過了一頁的最後一格就到下一頁，最後一格再往後回到第一格），j|k 上下一列；Enter 放下並寫 pins.yaml，Esc 放回原位"
   - id: 41
     spec: 1
     request: "Monitor 的 Space 選單：Move to start（丟到第一頁第一格，其他往後退一格，焦點不跟過去）、unpin"

@@ -37,9 +37,9 @@ type grid struct {
 	cells []*cell
 	focus int  // the cell with the focus, among cells
 	zoom  bool // only the focused cell is drawn
-	held  bool // the focused cell is held by the Drag mode
+	held  bool // the focused cell is held by the Dragging mode
 
-	before  []store.Pin // the pins as they were when the Drag mode took one
+	before  []store.Pin // the pins as they were when the Dragging mode took one
 	viewer  *terminu.Viewer
 	viewing store.Pin
 }
@@ -226,7 +226,7 @@ func (g *grid) Draw(w, h int, focused bool) []string {
 // block is one cell, w × h: a frame with the container's name, the end of
 // its log inside. The cell with the focus has the thick Blue frame of a
 // focused panel, the others the thin one (tdp L5: not by colour alone); held
-// by the Drag mode it is the mode's Yellow.
+// by the Dragging mode it is the mode's Yellow.
 func (g *grid) block(cl *cell, w, h int, lit bool) []string {
 	if w < 4 || h < 3 {
 		out := make([]string, h)
@@ -494,7 +494,7 @@ func (b *boxu) monitorActions() []terminu.Action {
 	}
 }
 
-// dragMode is the Drag mode over the grid (the user's decision of
+// dragMode is the Dragging mode over the grid (the user's decision of
 // 2026-11-26, as idea.md has it): the focused cell is held, h|l move it a
 // place back and on, across pages, j|k a row; Enter drops it there, Esc puts
 // it back where it was.
@@ -519,7 +519,7 @@ func (b *boxu) dragMode() tea.Cmd {
 			return b.flush(nil)
 		}
 	}
-	b.pMonitor.EnterMode(&terminu.Mode{Name: "Drag", Exit: "cancel", Pause: true,
+	b.pMonitor.EnterMode(&terminu.Mode{Name: "Dragging", Exit: "cancel", Pause: true,
 		Keys: []terminu.ModeKey{
 			{Key: "Enter", Desc: "drop", Label: "[Enter] Drop", MenuDesc: "leave it here", Do: func(string) tea.Cmd {
 				g.held, g.before = false, nil

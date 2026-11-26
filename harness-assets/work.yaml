@@ -379,9 +379,9 @@ tasks:
     test:
       - TestMonitorViewAndZoom
   - id: 40
-    spec: 1
+    spec: 4
     implementation: |
-      Monitor 的 item operation [D]rag（熱鍵 D；只有一格時停用）：進入 app 自己的模式 Drag（Panel.EnterMode，Pause），框上寫 Drag、外框換成模式色，拿著的那一格的框是 Yellow
+      Monitor 的 item operation [D]rag（熱鍵 D；只有一格時停用）：進入 app 自己的模式 Dragging（Panel.EnterMode，Pause），框上寫 Dragging、外框換成模式色，拿著的那一格的框是 Yellow
       模式的鍵：h、l（與 ←、→）把拿著的那一格在順序裡往前、往後移一格，過了一頁的最後一格就到下一頁，最後一格再往後回到第一格；j、k（與 ↓、↑）移兩格，也就是同一頁的下一列、上一列，沒有那一列時不動；畫面跟著拿著的那一格換頁
       Enter（footer Enter:drop）：放下，把新的順序寫進 pins.yaml，離開模式
       Esc（footer Esc:cancel）：pins 換回進入模式前的順序，focus 留在那一格上，離開模式

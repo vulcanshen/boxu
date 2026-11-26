@@ -272,7 +272,7 @@ func TestMonitorViewAndZoom(t *testing.T) {
 	d := monitor(t, fleet(t, 3, 3), 100, 36)
 	waitFor(t, d, "hello from svc-3")
 	d.Press("l", "Enter")
-	if !d.Has("LOG — svc-2") || !d.Has("hello from svc-2") || !d.Has("v:visual") {
+	if !d.Has("LOG — svc-2") || !d.Has("hello from svc-2") || !d.Has("v:viewing") {
 		t.Fatal("Enter did not open the focused log in a viewer")
 	}
 	d.Press("Esc", "z")
@@ -332,8 +332,8 @@ func TestDragMode(t *testing.T) {
 		d := monitor(t, f, 100, 36)
 		waitFor(t, d, "hello from svc-4")
 		d.Press("D")
-		if !strings.Contains(d.Screen()[2], "Drag") || !d.Has("Enter:drop") || !d.Has("Esc:cancel") {
-			t.Fatalf("D did not enter the Drag mode: %q", d.Screen()[35])
+		if !strings.Contains(d.Screen()[2], "Dragging") || !d.Has("Enter:drop") || !d.Has("Esc:cancel") {
+			t.Fatalf("D did not enter the Dragging mode: %q", d.Screen()[35])
 		}
 		d.Press("l", "j") // svc-1 a place on, then a row down
 		r2, _ := at(d, " svc-2 ")
@@ -349,7 +349,7 @@ func TestDragMode(t *testing.T) {
 			t.Fatal("l past the page did not take the held log to the next one")
 		}
 		d.Press("Esc")
-		if got := pinOrder(t, f); got != "svc-2 svc-3 svc-4 svc-1 svc-5 svc-6" || !d.Has(" 1 of 2 ") || strings.Contains(d.Screen()[2], "Drag") {
+		if got := pinOrder(t, f); got != "svc-2 svc-3 svc-4 svc-1 svc-5 svc-6" || !d.Has(" 1 of 2 ") || strings.Contains(d.Screen()[2], "Dragging") {
 			t.Errorf("Esc did not put the held log back: the pins are %q", got)
 		}
 	})

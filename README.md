@@ -168,6 +168,7 @@ On the Monitor screen:
 | `D` | Drag: hold this log, move it with `h\|l` and `j\|k`, `Enter` drops it, `Esc` puts it back |
 | `m` | Move this log to the start |
 | `p` | Unpin it |
+| `P` | Unpin all, after asking |
 
 ## Settings and data
 

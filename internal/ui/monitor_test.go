@@ -95,6 +95,21 @@ func TestPinToMonitor(t *testing.T) {
 	})
 }
 
+// A compose project none of whose containers runs has nothing to pin, and
+// says so.
+func TestPinAllOfStopped(t *testing.T) {
+	f := shop(t.TempDir())
+	cts := f.engines["docker/orbstack"].snap.Containers
+	for i := range cts {
+		cts[i].State = "exited"
+	}
+	_, d := startBoxu(t, f, 110, 36, "shop-web-1")
+	d.Press("g", "g", "Enter", "p")
+	if !d.Has("Nothing to pin: no container of shop is running") {
+		t.Error("pinning a project that does not run does not say why nothing is pinned")
+	}
+}
+
 // p on a compose project pins its running containers.
 func TestPinAll(t *testing.T) {
 	f := shop(t.TempDir())
@@ -322,6 +337,35 @@ func TestMoveToStartAndUnpin(t *testing.T) {
 	if !d.Has("Unpinned svc-1") || pinOrder(t, f) != "svc-2 svc-3 svc-4" || d.Has("hello from svc-1") {
 		t.Errorf("Unpin left the pins %q", pinOrder(t, f))
 	}
+}
+
+// P takes every pin off after asking; with nothing pinned it is off.
+func TestUnpinAll(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		f := fleet(t, 4, 4)
+		d := monitor(t, f, 100, 36)
+		waitFor(t, d, "hello from svc-4")
+		d.Press("Space")
+		if !d.Has("Un[P]in all") || !d.Has("PANEL OPERATION") {
+			t.Fatal("the Space menu of the Monitor leaves out Unpin all")
+		}
+		d.Press("Esc", "P")
+		if !d.Has("UNPIN ALL") || !d.Has("4 containers pinned") || !d.Has("Unpin all?") || !d.Has("Enter:unpin Esc:cancel") {
+			t.Fatal("P did not ask before unpinning all")
+		}
+		d.Press("Esc")
+		if !d.Has("hello from svc-1") || d.Has("Unpinned") {
+			t.Fatal("Esc on the question unpinned")
+		}
+		d.Press("P", "Enter")
+		if !d.Has("Unpinned 4 containers") || pinOrder(t, f) != "" || !d.Has("Nothing pinned") || d.Has("hello from svc-1") {
+			t.Errorf("Unpin all left the pins %q", pinOrder(t, f))
+		}
+		d.Press("Esc", "P")
+		if d.Has("UNPIN ALL") {
+			t.Error("with nothing pinned P still asks")
+		}
+	})
 }
 
 // D holds the focused log: h|l move it a place, j|k a row; Enter drops it

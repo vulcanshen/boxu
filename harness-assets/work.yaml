@@ -346,11 +346,12 @@ tasks:
     spec: 1
     implementation: |
       Browse [2] 的 item operation [p]in to monitor（Containers；已經 pin 的停用）：把（context 的 key、container 名稱）加到 pins 的最後，寫 ~/.boxu/pins.yaml（BOXU__DATA 覆寫），Success toast「Pinned <name> to the Monitor」
-      [p]in all to monitor（Compose、Pods）：把那一組正在跑、還沒 pin 的 container 都加進去，Success toast「Pinned 2 containers of <name> to the Monitor」；沒有新的可以 pin 時 Info toast「Nothing new to pin: <name> is on the Monitor already」
+      [p]in all to monitor（Compose、Pods）：把那一組正在跑、還沒 pin 的 container 都加進去，Success toast「Pinned 2 containers of <name> to the Monitor」；那一組沒有 container 在跑時 Info toast「Nothing to pin: no container of <name> is running」；在跑的都已經 pin 了時 Info toast「Nothing new to pin: <name> is on the Monitor already」
       pins.yaml：pins 是一份有順序的清單，每筆 context 與 name；啟動時讀，沒勾或連不上的 context 的 pin 留在檔裡、不顯示
       讀不了：App.MoveAside；沒有 context 或 name、或重複的那幾筆：先 KeepAside 備份、把那幾筆拿掉重寫，收成 MisfitNotice
       寫不進去：Error toast「pins.yaml could not be written: <原因>」
     test:
+      - TestPinAllOfStopped
       - TestPinToMonitor
       - TestPinAll
       - TestPinsThatDoNotFit
@@ -391,13 +392,15 @@ tasks:
     test:
       - TestDragMode
   - id: 41
-    spec: 1
+    spec: 6
     implementation: |
       Monitor 的 item operation [m]ove to start（已經是第一格時停用）：focus 那一格移到全部格子的第一個，其他往後退一格，寫 pins.yaml，Success toast「Moved <name> to the start」；focus 留在原本的位置（落到補上來的那一格）
       Un[p]in：把那一格的 pin 從 pins.yaml 拿掉，Success toast「Unpinned <name>」，後面的格子往前補
       兩個都在 Space menu 的 ITEM OPERATION
+      panel operation Un[P]in all（沒有 pin 時停用）：先問（Action.AskFor，標題 UNPIN ALL，內文「<N> containers pinned: every one is taken off the Monitor.」「The containers themselves are not touched.」，問句 Unpin all?，footer Enter:unpin Esc:cancel）；確認後 pins.yaml 寫成空的（沒在跑、畫面上沒有的 pin 也清掉），格子都拿掉、畫面回到空狀態，Success toast「Unpinned <N> containers」
     test:
       - TestMoveToStartAndUnpin
+      - TestUnpinAll
   - id: 42
     spec: 1
     implementation: |

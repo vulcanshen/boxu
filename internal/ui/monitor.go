@@ -417,6 +417,9 @@ func (b *boxu) pin() tea.Cmd {
 			}
 		}
 	}
+	if len(names) == 0 {
+		return b.a.Toast(terminu.Info, "Nothing to pin: no container of "+it.name+" is running")
+	}
 	added := 0
 	for _, name := range names {
 		if p := (store.Pin{Context: it.c.ctx.Key(), Name: name}); !b.pinned(p) {
@@ -491,6 +494,24 @@ func (b *boxu) monitorActions() []terminu.Action {
 		}},
 		{Key: "D", Label: "Drag", Desc: "move this log among the others", Scope: terminu.ItemScope,
 			Disabled: func() bool { return len(g.cells) < 2 }, Do: b.dragMode},
+		// Every pin, the ones whose container is not running too: the list and
+		// its order are the user's, so it asks first (tdp F6).
+		{Key: "P", Label: "Unpin all", Desc: "take every log off the Monitor", Scope: terminu.PanelScope,
+			Disabled: func() bool { return len(b.pins) == 0 },
+			AskFor: func() *terminu.Ask {
+				return &terminu.Ask{Title: "Unpin all", Verb: "unpin",
+					Details:  []string{plural(len(b.pins), "container") + " pinned: every one is taken off the Monitor.", "The containers themselves are not touched."},
+					Question: "Unpin all?"}
+			},
+			Do: func() tea.Cmd {
+				n := len(b.pins)
+				b.pins = nil
+				if cmd := b.savePins(); cmd != nil {
+					return cmd
+				}
+				g.sync()
+				return b.flush(b.a.Toast(terminu.Success, "Unpinned "+plural(n, "container")))
+			}},
 	}
 }
 

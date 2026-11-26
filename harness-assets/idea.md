@@ -144,6 +144,7 @@
 - [ ] **Space 選單**：
   - **Move to start**：直接丟到第一頁第一格，其他往後退一格。焦點不跟過去，使用者可以連丟好幾個，最後再切到第一頁。
   - **unpin**。
+  - **unpin all**（user 2026-11-26：「Monitor 應該要有個 panel operation, clear all pin」）。
 - [ ] **沒有 pin 時**：一句說明，告訴使用者到 Browse 的 container 上按 Space → Pin to monitor。
 
 ### 操作（Space 選單）

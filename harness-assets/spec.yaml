@@ -1,4 +1,4 @@
-id: 5
+id: 6
 from: v1.3.6
 to: v1.3.7
 tasks:
@@ -334,10 +334,12 @@ tasks:
         issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
       - "app 自己的模式 Dragging（Panel.EnterMode；tdp v1.3.7 起模式用 -ing 命名，動作那一列還是 [D]rag）：拿著的那一格框換成模式色 Yellow；h|l 往前、往後一格（照順序，過了一頁的最後一格就到下一頁，最後一格再往後回到第一格），j|k 上下一列；Enter 放下並寫 pins.yaml，Esc 放回原位"
   - id: 41
-    spec: 1
-    request: "Monitor 的 Space 選單：Move to start（丟到第一頁第一格，其他往後退一格，焦點不跟過去）、unpin"
-    tdp: [tdp M2, tdp M3, tdp M5, tdp P3, tdp toast]
+    spec: 6
+    request: "Monitor 的 Space 選單：Move to start（丟到第一頁第一格，其他往後退一格，焦點不跟過去）、unpin；panel operation：把全部的 pin 清掉"
+    tdp: [tdp M2, tdp M3, tdp M5, tdp P3, tdp F6, tdp toast]
     remark:
+      - "全部清掉是 panel operation `Un[P]in all`：跟一格的 un[p]in 同一個字母、大寫是全部（同 K13 一項小寫、很多大寫的排法；一樣不是刪除，不用 X）。清掉的包括 container 沒在跑、畫面上看不到的 pin"
+      - "Unpin all 先問（tdp F6）：一格的 unpin 按一下 p 就 pin 得回來，整份清單與排好的順序清掉就要一個一個重來；沒有 pin 時停用"
       - "`[m]ove to start`、`un[p]in`（還能再 pin 回來，不是刪除，不用 x：tdp K13）"
       - Move to start 之後 focus 留在原本的位置（不跟過去），可以連丟好幾個
   - id: 42

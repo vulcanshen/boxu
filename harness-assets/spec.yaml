@@ -1,5 +1,5 @@
-id: 9
-from: v1.3.7
+id: 10
+from: v1.3.8
 to: v1.3.8
 tasks:
   - id: 1
@@ -60,7 +60,7 @@ tasks:
   - id: 6
     spec: 7
     request: "可以複選 context：C 打開勾選選單，可以全選，記住勾選；chip 列右邊寫 [C]ontext: orbstack +2；第一次開啟勾存在而且連得上的"
-    tdp: [tdp screen.4, tdp checkbox, tdp finder, tdp M4, tdp M5, tdp L2, tdp P3, tdp toast, tdp screen.8, tdp E3]
+    tdp: [tdp screen.4, tdp checkbox, tdp finder, tdp M4, tdp M5, tdp L2, tdp P3, tdp toast, tdp screen.8, tdp E3, tdp note.7]
     remark:
       - "第一次開啟（state.yaml 沒有 contexts）：偵測到的每個 context 都試連一次，連上的勾著、連不上的拿掉勾；連不上的不跳 toast（不是使用者勾的，沒有東西壞掉），App Log 記一筆 INFO 寫原因；用 ssh 的也試（BatchMode，不會問密碼）。使用者按 C 選過之前不寫檔，所以每次啟動都重新試"
       - "[C]ontext 是 global operation（不屬於任何 panel），開 checkbox popup（清單加搜尋，`Space` 勾、`Enter` 確定整組）；選項寫 context 名稱與 runtime"
@@ -122,7 +122,7 @@ tasks:
   - id: 14
     spec: 1
     request: "[3] 的 relatives 分頁：container 列出它的 image、network、volume 與所屬的 compose project 或 pod；image、network、volume 列出在用它的 container；在上面按 Enter，[1]、[2] 跳到那個物件的種類和那一列，Esc 退回原位"
-    tdp: [tdp panel.5, tdp panel.11, tdp panel.14, tdp K3, tdp K4, tdp P5, tdp toast, tdp panel.13]
+    tdp: [tdp panel.5, tdp panel.11, tdp panel.14, tdp K3, tdp K4, tdp P5, tdp toast, tdp panel.13, tdp screen.8]
     remark:
       - relatives 是一般清單，分組（tdp panel.11）：IMAGE、NETWORKS、VOLUMES、COMPOSE／POD，或 CONTAINERS；欄位 NAME、DETAIL
       - "Enter 是使用者預期會換的動作（tdp K3）：[1]、[2] 換到那一項（先清掉 [2] 的篩選，tdp panel.14），focus 留在 [3]，[3] 跟著換成新那一項的 relatives；來的路記成一疊，[3] 上的 Esc 一次退一步（tdp K4 的「上一層」），EscDesc 寫 back to where you came from"
@@ -144,7 +144,7 @@ tasks:
   - id: 17
     spec: 1
     request: 使用者可以調整 panel 的寬高，記在 state.yaml
-    tdp: [tdp screen.9, tdp E3, tdp L1]
+    tdp: [tdp screen.9, tdp E3, tdp L1, tdp toast]
     remark:
       - idea.md「調整 panel 大小」那一節已經收進 tdp screen.9、lib 做好了：boxu 只給 Panel.MinWidth／MinHeight、Run 之前讀 App.Lines、App.OnLines 寫回 state.yaml
       - "最小：[1] 12×5、[2] 30×5、[3] 30×5"
@@ -189,25 +189,25 @@ tasks:
       - terminal popup（互動 terminal，Alt-Esc:exit 結束它），跑 `docker --context <ctx> exec -it <id> sh -c …`（container 裡有 bash 就用 bash）；各 runtime 用自己的 CLI（podman、nerdctl、crictl、container）；只有在跑的 container 能開
       - 開 shell 清掉 source（tdp T1）
   - id: 23
-    spec: 1
+    spec: 10
     request: container 有對外 port 時，在瀏覽器打開 localhost:port
-    tdp: [tdp M5, tdp M6, tdp select, tdp P5, tdp toast, tdp F5]
+    tdp: [tdp M5, tdp M6, tdp select, tdp P5, tdp toast, tdp F5, tdp components.5, tdp note.7]
     remark:
       - "`[o]pen in browser`：沒有對外 port 時那一列不出現（對象不存在）；只有一個 port 直接開，好幾個時先開 select 選"
   - id: 24
-    spec: 1
+    spec: 10
     request: "Compose 的操作：up、down（先問，另外問要不要連 volume 一起刪）、restart、pull；compose 檔被刪或搬走時 up、pull 做不了"
-    tdp: [tdp M2, tdp M5, tdp M6, tdp K12, tdp K13, tdp F6, tdp F5, tdp confirm, tdp toast.1, tdp panel.10, tdp P5, tdp components.5]
+    tdp: [tdp M2, tdp M5, tdp M6, tdp K12, tdp K13, tdp F6, tdp F5, tdp confirm, tdp toast.1, tdp panel.10, tdp P5, tdp components.5, tdp K3, tdp note.7]
     remark:
       - "`[U]p`、`[x] Down`（down 的目的就是拿掉 container 與 network，照 tdp K13 放 x）、`[r]estart`、`[P]ull`；Pin all to monitor 搬到 task 36"
       - "down 要回答兩件事（要不要做、要不要連 volume），confirm 只有 Enter／Esc（tdp F6）：拆成兩列，`[x] Down`（volume 留著）與 `[X] Down with volumes`（連 volume；tdp K13：按 Shift 的鍵影響的範圍比較大），各自先問，後者的 confirm 用 Peach 寫出 volume 裡的東西會不見"
       - 靠 label 找回 compose 檔，執行 `docker --context <ctx> compose -f … -p …`；檔不在時 up、pull 停用（tdp M6）
       - "containerd 的 project：nerdctl compose 只認 compose 檔、不認 project 名稱，也不在 container 上記檔在哪（2026-11-26 在真的 containerd 上實測：restart 回「no configuration file provided」）。所以 restart、down 不跑 nerdctl compose，直接對帶這個 project label 的 container、network、volume 動手；up、pull 沒有檔可以給，停用"
-      - up、pull 要跑一陣子：在背景跑，[2] 的位置列寫正在跑的工作（tdp panel.10）；做完 Success toast，失敗時程式印的那幾行放進 error popup（tdp toast.1：要看完再決定的失敗）
+      - "up、pull 要跑一陣子：在背景跑，[2] 的位置列寫正在跑的工作（tdp panel.10）；做完 Success toast。失敗時 Error toast 寫程式說原因的那一行，程式印的每一行記進 App Log（tdp components.5）；不開 error popup：工作在背景結束，不搶 focus（tdp K3）"
   - id: 25
     spec: 1
     request: "Pods 的操作：start、stop、restart、刪除（先問）"
-    tdp: [tdp M2, tdp M5, tdp M6, tdp K13, tdp F6, tdp confirm, tdp toast]
+    tdp: [tdp M2, tdp M5, tdp M6, tdp K13, tdp F6, tdp confirm, tdp toast, tdp panel.10]
     remark:
       - 鍵同 Containers（同一個動作同一個字母）
   - id: 26
@@ -326,7 +326,7 @@ tasks:
   - id: 40
     spec: 4
     request: "Monitor 的 Drag mode：D 拿起焦點那一格，hjkl 搬動，推到邊再按就跨頁；Enter 放下、Esc 放回原位"
-    tdp: [tdp K11, tdp K12, tdp K13, tdp panel.8, tdp panel.16]
+    tdp: [tdp K11, tdp K12, tdp K13, tdp panel.8, tdp panel.16, tdp screen.2]
     remark:
       - note: |
           tdp 的 Drag 是清單上的一維搬動（tdp panel.8）；二維 grid 的 Drag tdp 沒寫。
@@ -351,8 +351,15 @@ tasks:
   - id: 43
     spec: 8
     request: "Monitor 的 panel operation：設定一頁顯示幾格，只能選 1 到 4"
-    tdp: [tdp M2, tdp M3, tdp M5, tdp select, tdp E3, tdp P5, tdp K1]
+    tdp: [tdp M2, tdp M3, tdp M5, tdp select, tdp E3, tdp P5, tdp K1, tdp note.7]
     remark:
       - "`[L]ogs per page`：開 select，四個選項的熱鍵是 1、2、3、4（畫成 [2] logs，不寫成 [2] 2），現在的值先選著；預設 4（原本定死的值）"
       - 一頁的排法照格數不變（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2）；改了之後重新分頁，focus 留在同一個 log 上、翻到它落在的那一頁
       - "是使用者的選擇，不是內容：存 state.yaml 的 monitor_per_page（tdp E3 的狀態，跟勾選的 context、線的位置放一起），重開還在；值不是 1 到 4 照 E3 的用不了的值處理（備份、拿掉、用 4、Warning）"
+  - id: 44
+    spec: 10
+    request: "GitHub repo 的 social preview"
+    tdp: [harness project.3, tdp P5]
+    remark:
+      - "docs/ 裡 harness project.3 的圖上沒寫的檔，app 可以自行決定；照家族的版型（網站的語彙加一點賽博龐克，gittu 的 docs/social-preview.png 是範本），每個 app 只換名字、圖示、一句介紹、提示字元與截圖"
+      - "右邊放 app 真的畫面：Browse，focus 在 [2]、cursor 在一個 container 上，[3] 是它的 log（boxu 最常看到的畫面）；用示範資料，不帶使用者機器上的東西"

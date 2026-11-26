@@ -23,7 +23,7 @@ type opMsg struct {
 	done  string // what the Success toast says
 	fail  string // what could not be done: "Cannot stop api"
 	err   error
-	lines []string // what the program printed, for the error popup
+	lines []string // what the program printed, for the App Log and the toast
 }
 
 // lockedNote is the note of an item in a context boxu only looks at (tdp
@@ -113,7 +113,9 @@ func (b *boxu) gotOp(msg opMsg) tea.Cmd {
 		cmds = append(cmds, b.a.Toast(terminu.Success, msg.done))
 	case len(msg.lines) > 0:
 		// A program's own words (tdp components.5): the line that says why in
-		// the error popup, all it printed in the App Log.
+		// an Error toast, all it printed in the App Log. A toast, not an error
+		// popup: the work ended in the background, and what ends there does
+		// not take the focus (tdp K3).
 		why := msg.lines[len(msg.lines)-1]
 		for _, line := range msg.lines {
 			if strings.TrimSpace(line) != "" {
@@ -121,7 +123,7 @@ func (b *boxu) gotOp(msg opMsg) tea.Cmd {
 				b.a.Log(terminu.Info, line)
 			}
 		}
-		cmds = append(cmds, b.a.Error(msg.fail, why))
+		cmds = append(cmds, b.a.Toast(terminu.Error, msg.fail+": "+why))
 	default:
 		cmds = append(cmds, b.a.Toast(terminu.Error, msg.fail+": "+box.AsProblem(msg.err).Why))
 	}

@@ -329,8 +329,8 @@ func TestComposeFileGone(t *testing.T) {
 	}
 	d.Press("r")
 	waitFor(t, d, "no configuration file provided: not found")
-	if !d.Has("CANNOT RESTART SHOP") && !d.Has("Cannot restart shop") {
-		t.Error("the failure is not in an error popup named after what failed")
+	if !d.Has("Cannot restart shop: no configuration file provided: not found") || d.Has("CANNOT RESTART SHOP") {
+		t.Error("the failure is not an Error toast named after what failed")
 	}
 }
 

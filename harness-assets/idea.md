@@ -250,3 +250,5 @@
   - 討論過兩種規則：「調整 focus 的 panel」（vim）和「照符號方向移動最近的線」（gittu 現在的做法），user 定了前者，加上「碰到同一條線的 panel 一起動」。
   - 選 `+ -` 是因為 vim 的 `Ctrl-W + -` 跟 `Ctrl-W < >` 是同一組，而且家族 13 個 app 和 tdp 都沒綁。
 - **參考過的家族 app**：kbu v4.1.3（Relatives、workload 的 log 合併上色、context 和 namespace 選單、`z` 全螢幕、Alterm）、sshu v3.0.1（grid、畫面 chip 列 `[M]anage [F]ile transfer [S]SH`、新增 host 的表單）、gittu（`<` `>` 與 `state.yaml`）、tetru（Gaming 模式）、ccodu（Clauding 模式）。
+
+- **social preview**（user 2026-11-26）：「我們的 social preview 應該也還沒作，有 social-preivew 的新的 skill 可以用」。

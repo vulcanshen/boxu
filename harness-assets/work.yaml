@@ -268,16 +268,16 @@ tasks:
       - TestShell
       - TestShellCommand
   - id: 23
-    spec: 1
+    spec: 10
     implementation: |
       [2] 的 item operation [o]pen in browser（Containers）：container 沒有對外的 port 時這一列不出現
       一個對外的 port：直接用系統的 open（macOS）或 xdg-open 開 http://localhost:<port>；context 不在本機（tcp://、ssh://）時用位址裡的主機名
       好幾個：先開 select（標題 OPEN IN BROWSER: <name>，一列一個 host:port），選了才開
-      開了 Success toast「Opened http://localhost:8080」，開不了 Error toast 或 error popup（程式有印東西時）
+      開了 Success toast「Opened http://localhost:8080」，開不了 Error toast（程式有印東西時寫它說原因的那一行，每一行另外記 INFO 進 App Log）
     test:
       - TestOpenInBrowser
   - id: 24
-    spec: 1
+    spec: 10
     implementation: |
       [2] 的 item operation（Compose，cursor 在 project 上）：[U]p、[r]estart、[P]ull、[x] Down、[X] Down with volumes
       執行那個 context 的 CLI 的 compose：docker --context <ctx> compose -p <project> [-f <compose 檔>…] up -d／pull／restart／down／down -v；up、pull 帶 label com.docker.compose.project.config_files 的檔、在 label 的 working_dir 裡跑，restart、down 只用 project 名
@@ -285,7 +285,7 @@ tasks:
       compose 檔有一個不在了（或 context 不在本機）：[U]p、[P]ull 停用，其他照常
       [x] Down 先問：DOWN: <project>，「Its containers and its networks are removed.」「Its volumes stay.」「Take <project> down?」，Enter:down；[X] 的第二句換成 Peach 的「Its volumes are removed too: what they hold is gone.」，問句「Take <project> down with its volumes?」
       在背景跑（最多 20 分鐘），[2] 的位置列寫「Bringing up <project>…」；做完 Success toast（Brought up／Pulled the images of／Restarted／Took down <project>）並重讀
-      失敗：error popup（標題是「Cannot restart <project>」那一句）只放程式印的最後一行不是空白的（說原因的那一行），程式印的每一行各記一筆 INFO 進 App Log，error popup 那一句由 lib 記一筆 ERR（tdp components.5）；CLI 不在 PATH 上是 Error toast
+      失敗：Error toast「Cannot restart <project>: <程式印的最後一行不是空白的，說原因的那一行>」（toast 由 lib 記一筆 ERR），程式印的每一行各記一筆 INFO 進 App Log（tdp components.5）；不開 error popup：工作是在背景結束的，背景的事不搶 focus（tdp K3）；CLI 不在 PATH 上是 Error toast
     test:
       - TestComposeActions
       - TestComposeFileGone
@@ -495,3 +495,10 @@ tasks:
       - TestLogsPerPage
       - TestLogsPerPageThatDoesNotFit
       - TestState
+  - id: 44
+    spec: 10
+    implementation: |
+      docs/social-preview.png：1280×640 的 PNG，1 MB 以內，給 GitHub repo 設定的 Social preview 用；README 不引用它
+      家族的版型：左邊 terminu family 的膠囊、提示字元 ~ $ boxu、docs/icon.svg 與像素字的 boxu、一句介紹 Every container runtime in one place、GITHUB.COM/VULCANSHEN/BOXU；右邊是 boxu 真的畫面斜放（Browse，[2] 在 container 上、[3] 是它的 log，示範資料同 demo.gif）
+    test:
+      - check: repo

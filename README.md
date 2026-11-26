@@ -9,8 +9,8 @@
 
 boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
 volumes, from every context you check, in the same lists. It finds Docker's contexts by itself (Docker Desktop,
-OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It is being
-built: Docker, Podman, containerd (through `nerdctl`) and CRI-O (through `crictl`) are wired in.
+OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It talks to
+Docker, Podman, containerd (through `nerdctl`) and CRI-O (through `crictl`).
 
 ![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
 
@@ -190,9 +190,12 @@ A file boxu cannot read is never overwritten: boxu asks to move it aside to `.ba
 
 ## Limits
 
-- boxu is being built: only Docker engines for now.
-- A shell in a container, the browser and the compose actions run the engine's own client (`docker`), which must be on
-  `PATH`; bringing a compose project up or pulling its images also needs its compose file where it was.
+- CRI-O is to look at only: its containers are the kubelet's, which would put back what boxu changed.
+- A shell in a container, the browser and the compose actions run the engine's own client (`docker`, `podman`,
+  `nerdctl`, `crictl`), which must be on `PATH`; bringing a compose project up or pulling its images also needs its
+  compose file where it was, and containerd does not note where that is: its projects can be restarted and taken down,
+  not brought up or pulled.
+- It is tested on macOS and Linux; the Windows build is not.
 - The Monitor shows at most four logs a page, and a long log line is cut at the cell's edge: zoom (`z`) or open
   it (`Enter`) to read it whole.
 - macOS and Linux only (WSL too); there is no Windows build.

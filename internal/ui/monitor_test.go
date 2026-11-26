@@ -158,7 +158,7 @@ func TestMonitorPages(t *testing.T) {
 	tdptest.EachIconWidth(t, func(t *testing.T) {
 		d := monitor(t, fleet(t, 6, 6), 100, 36)
 		waitFor(t, d, "hello from svc-4")
-		if !strings.Contains(d.Screen()[2], "page 1 of 2") || d.Has(" svc-5 ") {
+		if !strings.Contains(d.Screen()[2], "[1] PINS") || !strings.Contains(d.Screen()[2], "page 1 of 2") || d.Has(" svc-5 ") {
 			t.Fatal("the first page is not the first four, or does not say which page it is")
 		}
 		d.Press("2", "5")

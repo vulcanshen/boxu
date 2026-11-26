@@ -9,7 +9,7 @@ tasks:
       [2]：label 是 [1] cursor 那個種類的名字（CONTAINERS、IMAGES……），body 是那個種類自己的清單（各有自己的欄位、cursor 與篩選）；[1] 的 cursor 一移動（List.OnMove）就換，focus 不動
       [3]：label INFO，後面的 tab 跟著種類換（Containers：RELATIVES、LOG；Images、Networks、Volumes：RELATIVES；其他沒有），h|l 切換
       [1] 上的 Enter（[Enter] Open，hint Enter:open）：focus 移到 [2]（Panel.Details、Action.ToDetails）
-      Monitor 目前是一個 panel（[1] LOGS），沒有 pin 時的空狀態見 task 42
+      Monitor 目前是一個 panel（[1] PINS），沒有 pin 時的空狀態見 task 42
     test:
       - TestBrowseLayout
       - TestListFollowsKind
@@ -329,13 +329,13 @@ tasks:
   - id: 35
     spec: 1
     implementation: |
-      Monitor 畫面一個 panel：[1] LOGS，Panel.Stream，內容是 app 自己畫的 grid（實作 terminu.Body）
+      Monitor 畫面一個 panel：[1] PINS，Panel.Stream，內容是 app 自己畫的 grid（實作 terminu.Body）
       格子＝pins.yaml 裡、container 正在跑、context 有勾也連上的那幾筆，照 pin 的順序；每次清單重讀就重算：container 結束那一格拿掉、後面的往前補，同名的再跑起來（ID 不同也算）回到它的 pin 的位置
       一頁最多 4 格：1 格佔滿、2 格左右各半、3 格上排 2 下排 1、4 格 2×2；畫的是 focus 那一格所在的那一頁
       每格自己畫框：上框寫 container 名稱（勾了不只一個 context 時是 <context>/<名稱>），不寫 [N]；有 focus 的那一格粗線 Blue、名稱加粗，其他細線 Surface2；框裡是那個 container 的 log 最後幾列（terminu.Reading 畫，太長截掉），先最後 200 行、之後跟著，最多留 2000 行
       h|l、j|k（與方向鍵）由 grid 的 Key 收：在同一頁裡往那個方向的格子移；在最右欄按 l 到下一頁第一格，在最左欄按 h 到上一頁最後一格，過了頭尾繞回；j|k 不繞
       數字鍵：畫面只有一個 panel，1 就是已經 focus 的 panel、其他號碼沒有 panel，都不作用
-      有兩頁以上時，[1] LOGS 框的右上角寫 page <N> of <M>（Panel.FrameStatus）
+      有兩頁以上時，[1] PINS 框的右上角寫 page <N> of <M>（Panel.FrameStatus）
       hint：Enter:view z:zoom；key reference 的移動鍵列 h|l、j|k
     test:
       - TestMonitorGrid
@@ -360,7 +360,7 @@ tasks:
     implementation: |
       Monitor 的 panel operation [P]age（熱鍵 P；沒有格子時不出現，只有一頁時停用）：開 menu（標題 PAGE），一列一頁「[N] Page N」、說明寫那一頁第一格的名稱（from <name>），最多 9 頁；按數字或 Enter 換到那一頁第一格，menu 留著（Action.Stay），Esc 關掉
       平常（menu 沒開）數字鍵不換頁
-      頁碼：有兩頁以上時寫在 [1] LOGS 框的右上角，page <N> of <M>
+      頁碼：有兩頁以上時寫在 [1] PINS 框的右上角，page <N> of <M>
       暫時的做法：idea.md 要的是 panel 的模式與分隔線右邊的頁碼，terminu-go v1.3.8 做不出來（spec 的 remark）
     test:
       - TestPageMode

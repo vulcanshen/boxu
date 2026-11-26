@@ -274,11 +274,12 @@ tasks:
           跟 tdp 對不上的地方：格子不寫 [N]、數字鍵不作用（tdp K1）；hjkl 在格子之間移 focus、在邊上翻頁（tdp K2、K12）。
           交給 terminu session 問過 user：照 idea.md 做，tdp 不改、不開缺口；review 時這幾條在 Monitor 對不上是定好的，不是漏做
         issue: user 2026-11-26 決定照 idea.md，tdp 不開缺口（terminu session 轉達）
-      - note: |
-          terminu-go v1.3.8 拿得到 focus 的 panel 一定有 [N]，沒辦法照 idea.md 的圖讓格子直接貼著分隔線。暫時的做法：Monitor 整個畫面
-          是一個 panel（[1] LOGS），格子是它裡面 app 自己畫的內容（tdp panel.16），每格自己畫框、只寫 container 名稱；hjkl 由這個
-          panel 的內容收；畫面只有一個 panel，數字鍵自然不作用。代價是格子外面多一圈框。要不要開 tgo 的 API 已請 terminu session 問 user
-        issue: terminu session（2026-11-26，tgo：沒有 [N]、拿得到 focus 的 panel）
+      - |
+        terminu-go v1.3.8 拿得到 focus 的 panel 一定有 [N]，沒辦法照 idea.md 的圖讓格子直接貼著分隔線。Monitor 整個畫面
+        是一個 panel（[1] PINS），格子是它裡面 app 自己畫的內容（tdp panel.16），每格自己畫框、只寫 container 名稱；hjkl 由這個
+        panel 的內容收；畫面只有一個 panel，數字鍵自然不作用。格子外面多一圈框。
+        user 2026-11-26 決定（terminu session 轉達）：就這樣做，tgo 不開 API；標題用 PINS 不用 LOGS（一看就知道是自己釘上來的，
+        也不跟 Browse 的 [2] CONTAINERS 同名）
       - 格子的框：有 focus 的那一格是粗線 Blue、名稱加粗，其他細線 Surface2（tdp L5：不只靠顏色）；勾了不只一個 context 時名稱前面加 context
       - 格子裡是 log 的最後幾列，一行太長就截掉（細看用 z 或 Enter）；串流內容不變暗（tdp T2）
   - id: 36
@@ -301,7 +302,7 @@ tasks:
       - note: |
           terminu-go v1.3.8 做不出兩處：(1) 模式裡的數字鍵 lib 先拿去跳 panel，模式的鍵收不到；(2) chip 列下面的分隔線是 lib 畫的，
           app 放不了頁碼。暫時的做法：[P]age 開一個 menu（popup 裡數字是自由的，tdp K1），一列一頁、熱鍵是頁碼，選了不關、Esc 才關；
-          頁碼寫在 [1] LOGS 框的右上角（tdp panel.1 的 app 自己的狀態），例 page 2 of 3。程式裡標 TODO(tgo)
+          頁碼寫在 [1] PINS 框的右上角（tdp panel.1 的 app 自己的狀態），例 page 2 of 3。程式裡標 TODO(tgo)
         issue: terminu session（2026-11-26，tgo：模式收數字鍵、分隔線右邊的位置）
   - id: 38
     spec: 1

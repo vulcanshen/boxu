@@ -135,7 +135,7 @@ func newBoxu(w World) *boxu {
 	b.browse = b.a.AddScreen(&terminu.Screen{Name: "Browse", Key: "B", Desc: "everything, kind by kind",
 		Panels: []*terminu.Panel{b.pKinds, b.pList, b.pDetail}, Layout: browseLayout, NarrowBelow: 60})
 
-	b.pMonitor = &terminu.Panel{Label: "Logs", Body: b.grid, Stream: true, Actions: b.monitorActions()}
+	b.pMonitor = &terminu.Panel{Label: "Pins", Body: b.grid, Stream: true, Actions: b.monitorActions()}
 	b.monitor = b.a.AddScreen(&terminu.Screen{Name: "Monitor", Key: "M", Desc: "the logs of pinned containers",
 		Panels: []*terminu.Panel{b.pMonitor}})
 

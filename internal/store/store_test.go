@@ -80,12 +80,18 @@ func TestState(t *testing.T) {
 	if err != nil || len(got.Contexts) != 1 || got.Contexts[0] != "docker/orbstack" || got.Lines["Browse"].Widths[100]["23"] != 27 {
 		t.Errorf("read back %+v, %v", got, err)
 	}
-	// No context checked is not the same as never chosen.
-	if err := WriteState(path, State{}); err != nil {
+	// No context checked is not the same as never chosen, either way.
+	if err := WriteState(path, State{Contexts: []string{}}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := ReadState(path); got.Contexts == nil {
 		t.Error("an empty set of contexts reads back as never chosen")
+	}
+	if err := WriteState(path, State{PerPage: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := ReadState(path); got.Contexts != nil || got.PerPage != 2 {
+		t.Errorf("contexts never chosen, 2 logs a page reads back %+v", got)
 	}
 	os.WriteFile(path, []byte("contexts: {a: b}\n"), 0o644)
 	if _, err := ReadState(path); err == nil {

@@ -27,8 +27,8 @@ built: Docker, Podman, containerd (through `nerdctl`) and CRI-O (through `crictl
   the browser; bring a compose project up or down, restart it, pull its images; pull and delete images; delete or
   prune what nothing uses. Whatever removes something asks first.
 - **Monitor: several logs on one screen**: pin containers (or all of a compose project's) and their logs are side by
-  side, four to a page, each following its newest line. A container that ends leaves its place; made again under the
-  same name, it is back. The pins and their order are kept.
+  side, up to four to a page (`L` sets how many), each following its newest line. A container that ends leaves its
+  place; made again under the same name, it is back. The pins and their order are kept.
 - **Several contexts at once**: `C` checks which contexts to show; with more than one, every list says which context a
   row is from, and an engine two contexts point at is listed once.
 - **What is in use**: images, networks and volumes say how many containers use them; the ones nobody uses are dimmed.
@@ -169,6 +169,7 @@ On the Monitor screen:
 | `m` | Move this log to the start |
 | `p` | Unpin it |
 | `P` | Unpin all, after asking |
+| `L` | Logs per page: 1 to 4 |
 
 ## Settings and data
 

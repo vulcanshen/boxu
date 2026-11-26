@@ -48,7 +48,7 @@ tasks:
     implementation: |
       位置（internal/store 的 FindDirs）：設定 $XDG_CONFIG_HOME/boxu（沒設是 ~/.config/boxu），BOXU__CONFIG 覆寫；狀態在設定目錄裡，BOXU__STATE 覆寫；資料 ~/.boxu，BOXU__DATA 覆寫
       config.yaml：只讀 input_tab_width（1–16，預設 4），交給 App.InputTabWidth；boxu 自己不寫這個檔
-      state.yaml：contexts（勾選的 context 的 key，照使用者的順序）、lines（terminu.Lines）；使用者改了勾選或移了線才寫
+      state.yaml：contexts（勾選的 context 的 key，照使用者的順序）、lines（terminu.Lines）、monitor_per_page（task 43）；使用者改了其中一樣才寫。還沒選過 context 時（第一次啟動、還沒按過 C）寫檔不帶 contexts 這個 key，下次啟動仍算沒選過；選了一個都不勾才寫 contexts: []
       資料目錄的 contexts.yaml（手動加的 context）與 pins.yaml（Monitor 的 pin）跟著 task 29、36 才有
       啟動時讀不了（YAML 壞了、型別不對、沒有權限）：App.MoveAside(path, err, …)，Enter 移成 .bak 後像第一次啟動一樣重新讀，Esc 離開
       config.yaml 的 input_tab_width 不合規則：先 terminu.KeepAside 備份，再用 yaml.Node 把那個值改成 4 重寫（其他 key 與註解留著），收成 terminu.MisfitNotice；備份做不出來就不重寫，收成 Error 的 Notice 加上只帶 WARN 的 MisfitNotice
@@ -481,3 +481,14 @@ tasks:
   - id: 32
     spec: 3
     canceled: true
+  - id: 43
+    spec: 8
+    implementation: |
+      Monitor 的 panel operation [L]ogs per page（說明 how many logs a page shows, 1 to 4）：開 tgo Select，標題 LOGS PER PAGE，四個選項的熱鍵是 1、2、3、4，選項的字接在熱鍵後面讀成一句（[1] log、[2] logs、[3] logs、[4] logs），現在的值先選著
+      選了別的值：先寫 state.yaml 的 monitor_per_page（Select.Commit；寫不進去 popup 留著、lib 開 error popup），再重新分頁：一頁那麼多格，頁數、右下角的 N of M、數字鍵的提示跟著變；focus 留在同一個 log、畫面翻到它在的那一頁；App Log 記 INFO「The Monitor shows 2 logs a page」
+      沒設定過是 4；啟動時讀 state.yaml，重開還在
+      state.yaml 的 monitor_per_page 不是 1 到 4：先 terminu.KeepAside 備份，再把這個 key 拿掉重寫（其他的留著），收成 terminu.MisfitNotice（monitor_per_page <值> did not fit; using 4）；備份做不出來就不重寫，收成 Error 的 Notice 加上只帶 WARN 的 MisfitNotice；這一次用 4
+    test:
+      - TestLogsPerPage
+      - TestLogsPerPageThatDoesNotFit
+      - TestState

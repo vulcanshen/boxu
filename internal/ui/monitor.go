@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	perPage  = 4    // the cells of a page: more would fold every log line
-	cellKeep = 2000 // the lines of a log a cell keeps
+	maxPerPage = 4    // the cells of a page at most: more would fold every log line
+	cellKeep   = 2000 // the lines of a log a cell keeps
 )
 
 // cell is one log of the Monitor: a pinned container that is running.
@@ -60,7 +60,15 @@ func (g *grid) current() *cell {
 	return g.cells[g.focus]
 }
 
-func (g *grid) pages() int { return (len(g.cells) + perPage - 1) / perPage }
+// per is how many cells a page shows: what the user chose, 4 until then.
+func (g *grid) per() int {
+	if n := g.b.state.PerPage; n >= 1 && n <= maxPerPage {
+		return n
+	}
+	return maxPerPage
+}
+
+func (g *grid) pages() int { return (len(g.cells) + g.per() - 1) / g.per() }
 
 // sync makes the cells the pins whose container runs now, in the pins'
 // order: a container that ended leaves its cell and the next ones move up; one
@@ -190,8 +198,8 @@ func (g *grid) Draw(w, h int, focused bool) []string {
 	if g.zoom {
 		return g.block(g.cells[g.focus], w, h, focused)
 	}
-	first := g.focus / perPage * perPage
-	page := g.cells[first:min(first+perPage, len(g.cells))]
+	first := g.focus / g.per() * g.per()
+	page := g.cells[first:min(first+g.per(), len(g.cells))]
 	bands := [][]*cell{page}
 	if len(page) > 2 {
 		bands = [][]*cell{page[:2], page[2:]}
@@ -277,9 +285,9 @@ func (g *grid) Key(key string, _ tea.KeyMsg) (bool, tea.Cmd) {
 	case "k", "↑":
 		g.step(0, -1)
 	case "d", "PgDn":
-		g.turn(g.focus/perPage + 1)
+		g.turn(g.focus/g.per() + 1)
 	case "u", "PgUp":
-		g.turn(g.focus/perPage - 1)
+		g.turn(g.focus/g.per() - 1)
 	case "gg":
 		g.turn(0)
 	case "G":
@@ -294,8 +302,8 @@ func (g *grid) Key(key string, _ tea.KeyMsg) (bool, tea.Cmd) {
 // scrolls by (the user's decision of 2026-11-26). Past the first or the last
 // page it stays there. The digits come here too (Panel.Digits).
 func (g *grid) turn(page int) {
-	if page = max(min(page, g.pages()-1), 0); page != g.focus/perPage {
-		g.focus = page * perPage
+	if page = max(min(page, g.pages()-1), 0); page != g.focus/g.per() {
+		g.focus = page * g.per()
 	}
 }
 
@@ -310,8 +318,8 @@ func (g *grid) next(i, dx, dy int) int {
 	if g.zoom {
 		return (i + dx + dy + total) % total // one cell in sight: the next one, the one before
 	}
-	first := i / perPage * perPage
-	n := min(perPage, total-first)
+	first := i / g.per() * g.per()
+	n := min(g.per(), total-first)
 	at := i - first
 	col, row := at%2, at/2
 	wide := n == 3 && at == 2 // the one cell of the second row
@@ -319,12 +327,12 @@ func (g *grid) next(i, dx, dy int) int {
 	case dx > 0 && col == 0 && !wide && at+1 < n:
 		return i + 1
 	case dx > 0:
-		return (first + perPage) % (g.pages() * perPage)
+		return (first + g.per()) % (g.pages() * g.per())
 	case dx < 0 && col == 1:
 		return i - 1
 	case dx < 0:
-		before := (first - perPage + g.pages()*perPage) % (g.pages() * perPage)
-		return min(before+perPage, total) - 1
+		before := (first - g.per() + g.pages()*g.per()) % (g.pages() * g.per())
+		return min(before+g.per(), total) - 1
 	case dy > 0 && row == 0 && at+2 < n:
 		return i + 2
 	case dy > 0 && row == 0 && n == 3:
@@ -342,7 +350,7 @@ func (g *grid) Scroll() string {
 	if g.pages() < 2 {
 		return ""
 	}
-	return fmt.Sprintf("%d of %d", g.focus/perPage+1, g.pages())
+	return fmt.Sprintf("%d of %d", g.focus/g.per()+1, g.pages())
 }
 
 func (g *grid) MoveKeys() []terminu.KeyRow {
@@ -494,6 +502,23 @@ func (b *boxu) monitorActions() []terminu.Action {
 		}},
 		{Key: "D", Label: "Drag", Desc: "move this log among the others", Scope: terminu.ItemScope,
 			Disabled: func() bool { return len(g.cells) < 2 }, Do: b.dragMode},
+		{Key: "L", Label: "Logs per page", Desc: "how many logs a page shows, 1 to 4", Scope: terminu.PanelScope, Do: func() tea.Cmd {
+			return b.a.Select(terminu.Select{Title: "Logs per page", Options: []string{"log", "logs", "logs", "logs"}, Keys: []string{"1", "2", "3", "4"}, // read with the key: [2] logs
+				Selected: g.per() - 1,
+				Commit: func(i int) error {
+					state := b.state
+					state.PerPage = i + 1
+					if err := store.WriteState(b.w.Dirs.StateFile(), state); err != nil {
+						return err
+					}
+					b.state = state // the focused log stays the focused one, on the page it falls on now
+					return nil
+				},
+				Done: func(i int) tea.Cmd {
+					b.a.Log(terminu.Info, "The Monitor shows "+plural(i+1, "log")+" a page")
+					return nil
+				}})
+		}},
 		// Every pin, the ones whose container is not running too: the list and
 		// its order are the user's, so it asks first (tdp F6).
 		{Key: "P", Label: "Unpin all", Desc: "take every log off the Monitor", Scope: terminu.PanelScope,

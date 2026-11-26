@@ -1,4 +1,4 @@
-id: 7
+id: 8
 from: v1.3.6
 to: v1.3.7
 tasks:
@@ -350,3 +350,11 @@ tasks:
     tdp: [tdp screen.8, tdp M5]
     remark:
       - "`Nothing pinned` ／ `Press [B] for Browse, then [p] on a container to pin it here`"
+  - id: 43
+    spec: 8
+    request: "Monitor 的 panel operation：設定一頁顯示幾格，只能選 1 到 4"
+    tdp: [tdp M2, tdp M3, tdp M5, tdp select, tdp E3, tdp P5]
+    remark:
+      - "`[L]ogs per page`：開 select，四個選項的熱鍵是 1、2、3、4（畫成 [2] logs，不寫成 [2] 2），現在的值先選著；預設 4（原本定死的值）"
+      - 一頁的排法照格數不變（1 格佔滿、2 格左右、3 格上 2 下 1、4 格 2×2）；改了之後重新分頁，focus 留在同一個 log 上、翻到它落在的那一頁
+      - "是使用者的選擇，不是內容：存 state.yaml 的 monitor_per_page（tdp E3 的狀態，跟勾選的 context、線的位置放一起），重開還在；值不是 1 到 4 照 E3 的用不了的值處理（備份、拿掉、用 4、Warning）"

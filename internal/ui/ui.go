@@ -6,6 +6,7 @@ package ui
 import (
 	_ "embed"
 	"os"
+	"strconv"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -185,6 +186,21 @@ func (b *boxu) readFiles() {
 	state, err := store.ReadState(path)
 	if err != nil {
 		b.unreadable = append(b.unreadable, unreadable{path, err})
+	}
+	if state.PerPage < 0 || state.PerPage > maxPerPage {
+		// A value that does not fit (tdp E3): the file as it was is kept
+		// aside, the value taken out, 4 used.
+		was := state.PerPage
+		state.PerPage = 0
+		copied, err := terminu.KeepAside(path)
+		if err == nil {
+			err = store.WriteState(path, state)
+		}
+		if err != nil {
+			b.notices = append(b.notices, terminu.Notice{Kind: terminu.Error, Text: err.Error()})
+			copied = ""
+		}
+		b.notices = append(b.notices, terminu.MisfitNotice(path, copied, terminu.Misfit{Key: "monitor_per_page", Was: strconv.Itoa(was), Now: "4"}))
 	}
 	b.state = state
 

@@ -159,6 +159,9 @@ type State struct {
 	Contexts []string `yaml:"contexts"`
 	// Lines is where the user moved the lines between panels (tdp screen.9).
 	Lines terminu.Lines `yaml:"lines,omitempty"`
+	// PerPage is how many logs a page of the Monitor shows, 1 to 4; 0 when
+	// the user has not chosen (4).
+	PerPage int `yaml:"monitor_per_page,omitempty"`
 }
 
 // ReadState reads state.yaml; a file that is not there is an empty state. An
@@ -180,10 +183,17 @@ func ReadState(path string) (State, error) {
 
 // WriteState writes state.yaml, making its directory.
 func WriteState(path string, state State) error {
-	if state.Contexts == nil {
-		state.Contexts = []string{}
+	// Contexts not chosen yet (nil) is left out of the file: written as an
+	// empty list it would read as nothing checked.
+	out := struct {
+		Contexts *[]string     `yaml:"contexts,omitempty"`
+		Lines    terminu.Lines `yaml:"lines,omitempty"`
+		PerPage  int           `yaml:"monitor_per_page,omitempty"`
+	}{Lines: state.Lines, PerPage: state.PerPage}
+	if state.Contexts != nil {
+		out.Contexts = &state.Contexts
 	}
-	data, err := yaml.Marshal(state)
+	data, err := yaml.Marshal(out)
 	if err != nil {
 		return err
 	}

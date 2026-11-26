@@ -402,6 +402,64 @@ func TestDragMode(t *testing.T) {
 	})
 }
 
+// L sets how many logs a page shows, 1 to 4: the pages are cut again, the
+// focused log stays the focused one, and state.yaml keeps it for the next
+// start.
+func TestLogsPerPage(t *testing.T) {
+	tdptest.EachIconWidth(t, func(t *testing.T) {
+		f := fleet(t, 6, 6)
+		d := monitor(t, f, 100, 36)
+		waitFor(t, d, "hello from svc-4")
+		if !d.Has(" 1 of 2 ") {
+			t.Fatal("six logs are not two pages of four")
+		}
+		d.Press("Space")
+		if !d.Has("[L]ogs per page") {
+			t.Fatal("the Space menu of the Monitor leaves out Logs per page")
+		}
+		d.Press("Esc", "l", "L") // svc-2 focused
+		if !d.Has("LOGS PER PAGE") || row(d, "[1]") == "" || row(d, "[4]") == "" || d.Has("[5]") {
+			t.Fatal("L did not open the choice of 1 to 4")
+		}
+		d.Press("2")
+		if !d.Has(" 1 of 3 ") || !d.Has(" svc-1 ") || !d.Has(" svc-2 ") || d.Has(" svc-3 ") {
+			t.Error("the pages are not of two logs")
+		}
+		if got := readFile(t, f.stateFile()); !strings.Contains(got, "monitor_per_page: 2\n") {
+			t.Errorf("state.yaml is %q", got)
+		}
+		d.Press("L", "1")
+		if !d.Has(" 2 of 6 ") || !d.Has(" svc-2 ") || d.Has(" svc-1 ") {
+			t.Error("with one log a page the focused log is not the one in sight")
+		}
+
+		again := monitor(t, f, 100, 36)
+		waitFor(t, again, "hello from svc-1")
+		if !again.Has(" 1 of 6 ") {
+			t.Error("the next start does not have the logs per page")
+		}
+	})
+}
+
+// A monitor_per_page that is not 1 to 4 is taken out of state.yaml, the file
+// kept aside, with a Warning; 4 is used (tdp E3).
+func TestLogsPerPageThatDoesNotFit(t *testing.T) {
+	f := fleet(t, 6, 6)
+	writeFile(t, f.stateFile(), "contexts: [docker/orbstack]\nmonitor_per_page: 9\n")
+	_, d := startBoxu(t, f, 110, 36, "did not fit")
+	if got := readFile(t, f.stateFile()); strings.Contains(got, "monitor_per_page") || !strings.Contains(got, "docker/orbstack") {
+		t.Errorf("state.yaml is %q", got)
+	}
+	if got := readFile(t, f.stateFile()+".bak"); !strings.Contains(got, "monitor_per_page: 9") {
+		t.Errorf("state.yaml.bak is %q", got)
+	}
+	d.Press("M")
+	waitFor(t, d, "hello from svc-4")
+	if !d.Has(" 1 of 2 ") {
+		t.Error("the pages are not of four logs")
+	}
+}
+
 // A pin with no name, or there twice, is taken out of pins.yaml, the file
 // kept aside, with a Warning (tdp E3).
 func TestPinsThatDoNotFit(t *testing.T) {

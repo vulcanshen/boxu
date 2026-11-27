@@ -366,11 +366,11 @@ tasks:
   - id: 45
     spec: 11
     request: "Apple container runtime（task 32 取消後，user 2026-11-27 裝好了要接回來）"
-    tdp: [tdp P5, tdp M5, tdp panel.15, tdp E3]
+    tdp: [tdp P5, tdp M5, tdp panel.15]
     remark:
       - "走它自己的 client `container` 的 JSON 輸出（list、image list、network list、volume list、system status、system df），在本機跑；沒有事件串流，每 3 秒重讀（同 containerd）"
       - "一台機器一個引擎、沒有 socket：context 叫 apple、沒有位址，只能自動偵測（PATH 上有 container），不能手動加"
       - "有 network、volume；沒有 compose、pod（那兩個種類在只勾它時變暗）"
-      - "它只說 running 或 stopped，不留 exit code：STATUS 寫 running、stopped；它沒有 restart，boxu 的 restart 是先 stop 再 start"
+      - "它只說 running 或 stopped，不留 exit code：清單的 STATUS 欄寫 running、stopped，明細的 STATE 寫 Up、Stopped；它沒有 restart，boxu 的 restart 是先 stop 再 start"
       - "服務沒啟動（system status 不是 running）：連不上的原因寫 the container services are not running，解法寫 Start them (`container system start`)，指令用反引號包"
       - "container 的 ID 就是它的名稱（Apple container 沒有另外的 ID）"

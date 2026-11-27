@@ -1,4 +1,4 @@
-spec: 10
+spec: 11
 tasks:
   - id: 1
     accepted: true
@@ -85,4 +85,6 @@ tasks:
   - id: 43
     accepted: true
   - id: 44
+    accepted: true
+  - id: 45
     accepted: true

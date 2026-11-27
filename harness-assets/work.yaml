@@ -509,7 +509,7 @@ tasks:
       偵測：PATH 上有 container 就列出這個 context（服務有沒有在跑，連線時才問）；store.Addable 沒有它，不能手動加
       Info：container system status --format json；status 不是 running（服務沒啟動時是 unregistered）就是 NotRunning「the container services are not running」／「Start them (`container system start`)」；連上時引擎的版本、macOS 版本、架構、CPU 數、資料的目錄（appRoot）；Features 是 Networks、Volumes
       讀清單是一支 script：list --all、image list、network list、volume list，都加 --format json
-      container：ID 與名稱都是它的 id；image 是 reference，image 的 ID 是 digest 去掉 sha256:；指令是 executable 加 arguments；state 是 running 或 stopped，STATUS 寫 Up、Stopped，沒有 exit code；ports 從 publishedPorts（hostPort→containerPort）；networks 的名稱；mounts 的種類是 type 那個物件的 key（volume、virtiofs、tmpfs），volume 帶名稱；label
+      container：ID 與名稱都是它的 id；image 是 reference，image 的 ID 是 digest 去掉 sha256:；指令是 executable 加 arguments；state 是 running 或 stopped（清單的 STATUS 欄照寫），明細的 STATE 寫 Up、Stopped，沒有 exit code；ports 從 publishedPorts（hostPort→containerPort）；networks 的名稱；mounts 的種類是 type 那個物件的 key（volume、virtiofs、tmpfs），volume 帶名稱；label
       image：ID、名稱一個、建立時間；大小取這台機器架構的那個 variant，沒有就第一個
       network：名稱、mode 當 driver（nat）、ipv4Subnet；label com.apple.container.resource.role 是 builtin 的算內建、不能刪
       volume：名稱、driver、source 當 mountpoint、建立時間

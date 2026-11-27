@@ -195,7 +195,6 @@ A file boxu cannot read is never overwritten: boxu asks to move it aside to `.ba
   `nerdctl`, `crictl`), which must be on `PATH`; bringing a compose project up or pulling its images also needs its
   compose file where it was, and containerd does not note where that is: its projects can be restarted and taken down,
   not brought up or pulled.
-- It is tested on macOS and Linux; the Windows build is not.
 - The Monitor shows at most four logs a page, and a long log line is cut at the cell's edge: zoom (`z`) or open
   it (`Enter`) to read it whole.
 - macOS and Linux only (WSL too); there is no Windows build.

@@ -186,7 +186,6 @@ boxu 讀不了的檔絕不會被蓋掉：它會先問你要不要把檔移成 `.
 - 進 container 的 shell、開瀏覽器、compose 的操作，用的是引擎自己的指令（`docker`、`podman`、`nerdctl`、`crictl`），`PATH`
   上要找得到；compose project 要 up 或 pull 時，它的 compose 檔還要在原本的位置。containerd 不記 compose 檔在哪，所以它的
   project 只能 restart 與 down，不能 up 或 pull。
-- 在 macOS 與 Linux 上測過；Windows 版還沒實測。
 - Monitor 一頁最多四格，太長的 log 會在格子邊緣被截掉：要看完整的一行，按 `z` 放大或按 `Enter` 打開。
 - 只支援 macOS 與 Linux（WSL 也可以），沒有 Windows 版。
 

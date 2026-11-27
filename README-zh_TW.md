@@ -1,5 +1,7 @@
 # boxu
 
+<p align="center"><img src="docs/icon.svg" width="128" alt="boxu icon" /></p>
+
 [![Release](https://img.shields.io/github/v/release/vulcanshen/boxu)](https://github.com/vulcanshen/boxu/releases)
 [![License](https://img.shields.io/github/license/vulcanshen/boxu)](LICENSE)
 

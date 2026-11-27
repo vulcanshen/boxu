@@ -12,7 +12,7 @@
 boxu shows what your container engines hold, kind by kind: compose projects, pods, containers, images, networks and
 volumes, from every context you check, in the same lists. It finds Docker's contexts by itself (Docker Desktop,
 OrbStack, Colima, Rancher Desktop, a remote one over ssh) and follows each engine as things change. It talks to
-Docker, Podman, Apple's `container`, containerd (through `nerdctl`) and CRI-O (through `crictl`).
+Apple's `container`, Docker, Podman, containerd (through `nerdctl`) and CRI-O (through `crictl`).
 
 ![boxu: the kinds on the left, the list of the kind under the cursor beside them, its details below](docs/demo.gif)
 

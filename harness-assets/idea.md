@@ -252,3 +252,5 @@
 - **參考過的家族 app**：kbu v4.1.3（Relatives、workload 的 log 合併上色、context 和 namespace 選單、`z` 全螢幕、Alterm）、sshu v3.0.1（grid、畫面 chip 列 `[M]anage [F]ile transfer [S]SH`、新增 host 的表單）、gittu（`<` `>` 與 `state.yaml`）、tetru（Gaming 模式）、ccodu（Clauding 模式）。
 
 - **social preview**（user 2026-11-26）：「我們的 social preview 應該也還沒作，有 social-preivew 的新的 skill 可以用」。
+
+- **平台**（user 2026-11-27）：討論過 Windows 原生版，「那不用，就維持就好」：只出 macOS 與 Linux，Windows 上用 WSL 跑 Linux 版。原因：Windows 原生能用的只有 Docker Desktop（named pipe，還要另外實作）與 ssh 連出去的，受益範圍窄。

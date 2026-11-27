@@ -55,6 +55,8 @@ func client(ctx box.Context, tty bool, args ...string) []string {
 		return append([]string{"podman", "--url", ctx.Address}, args...)
 	case box.Containerd, box.CRIO:
 		return cli.Argv(ctx, tty, args...)
+	case box.Apple:
+		return append([]string{"container"}, args...)
 	}
 	return append([]string{"docker", "--context", ctx.Name}, args...)
 }

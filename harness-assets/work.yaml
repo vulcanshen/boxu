@@ -502,3 +502,21 @@ tasks:
       家族的版型：左邊 terminu family 的膠囊、提示字元 ~ $ boxu、docs/icon.svg 與像素字的 boxu、一句介紹 Every container runtime in one place、GITHUB.COM/VULCANSHEN/BOXU；右邊是 boxu 真的畫面斜放（Browse，[2] 在 container 上、[3] 是它的 log，示範資料同 demo.gif）
     test:
       - check: repo
+  - id: 45
+    spec: 11
+    implementation: |
+      Apple container 的引擎（internal/cli 的 Apple）在本機跑它的 client container；context 是 {name: apple, runtime: container}，沒有位址
+      偵測：PATH 上有 container 就列出這個 context（服務有沒有在跑，連線時才問）；store.Addable 沒有它，不能手動加
+      Info：container system status --format json；status 不是 running（服務沒啟動時是 unregistered）就是 NotRunning「the container services are not running」／「Start them (`container system start`)」；連上時引擎的版本、macOS 版本、架構、CPU 數、資料的目錄（appRoot）；Features 是 Networks、Volumes
+      讀清單是一支 script：list --all、image list、network list、volume list，都加 --format json
+      container：ID 與名稱都是它的 id；image 是 reference，image 的 ID 是 digest 去掉 sha256:；指令是 executable 加 arguments；state 是 running 或 stopped，STATUS 寫 Up、Stopped，沒有 exit code；ports 從 publishedPorts（hostPort→containerPort）；networks 的名稱；mounts 的種類是 type 那個物件的 key（volume、virtiofs、tmpfs），volume 帶名稱；label
+      image：ID、名稱一個、建立時間；大小取這台機器架構的那個 variant，沒有就第一個
+      network：名稱、mode 當 driver（nat）、ipv4Subnet；label com.apple.container.resource.role 是 builtin 的算內建、不能刪
+      volume：名稱、driver、source 當 mountpoint、建立時間
+      沒有事件串流（Events 回 nil），boxu 每 3 秒重讀；log 是 container logs --follow -n <N> <id>
+      操作：start、stop；restart 是 stop 再 start；delete --force；image pull、image delete；network delete、volume delete；清理是 image prune、network prune、volume prune，刪了幾個用清理前後 list --quiet 的行數算；pod 的操作回 ErrUnsupported
+      磁碟用量：container system df --format json 的 images、containers、volumes 的 sizeInBytes；沒有每個 volume 各自的大小
+      shell 的指令：container exec -it <id> sh -c …（同其他 runtime 的寫法）；[1] 的 Contexts 清單裡它的 icon 是 nf-md-apple（U+F0035）
+    test:
+      - TestApple
+      - TestShellCommand

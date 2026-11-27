@@ -1,6 +1,6 @@
 # boxu
 
-> terminu 家族的 container TUI：Docker、Podman、containerd、CRI-O 都在同一個畫面裡看和操作，取代 lazydocker。
+> terminu 家族的 container TUI：Docker、Podman、Apple `container`、containerd、CRI-O 都在同一個畫面裡看和操作，取代 lazydocker。
 
 ## 要解決的問題
 
@@ -17,7 +17,7 @@
 
 ### Context（連到哪個端點；runtime 是它的屬性）
 
-- [ ] 四種 runtime 全接（原本有第五種 Apple `container`；user 2026-11-26：「我們先不支援 apple container 吧，那個感覺還在混亂中」）：
+- [ ] 五種 runtime 全接。Apple `container` 中間停過一次（user 2026-11-26：「我們先不支援 apple container 吧，那個感覺還在混亂中」），v0.1.0 發版後又接回來（user 2026-11-27：「我安裝了 apple container 了，可以測試了」）：有 network、volume，沒有 compose、pod；沒有 socket，只能自動偵測（`PATH` 上有 `container`），走它的 CLI 的 JSON 輸出：
 
   | Runtime | 群組 | 備註 |
   |---|---|---|

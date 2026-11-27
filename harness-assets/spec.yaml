@@ -1,4 +1,4 @@
-id: 10
+id: 11
 from: v1.3.8
 to: v1.3.8
 tasks:
@@ -363,3 +363,14 @@ tasks:
     remark:
       - "docs/ 裡 harness project.3 的圖上沒寫的檔，app 可以自行決定；照家族的版型（網站的語彙加一點賽博龐克，gittu 的 docs/social-preview.png 是範本），每個 app 只換名字、圖示、一句介紹、提示字元與截圖"
       - "右邊放 app 真的畫面：Browse，focus 在 [2]、cursor 在一個 container 上，[3] 是它的 log（boxu 最常看到的畫面）；用示範資料，不帶使用者機器上的東西"
+  - id: 45
+    spec: 11
+    request: "Apple container runtime（task 32 取消後，user 2026-11-27 裝好了要接回來）"
+    tdp: [tdp P5, tdp M5, tdp panel.15, tdp E3]
+    remark:
+      - "走它自己的 client `container` 的 JSON 輸出（list、image list、network list、volume list、system status、system df），在本機跑；沒有事件串流，每 3 秒重讀（同 containerd）"
+      - "一台機器一個引擎、沒有 socket：context 叫 apple、沒有位址，只能自動偵測（PATH 上有 container），不能手動加"
+      - "有 network、volume；沒有 compose、pod（那兩個種類在只勾它時變暗）"
+      - "它只說 running 或 stopped，不留 exit code：STATUS 寫 running、stopped；它沒有 restart，boxu 的 restart 是先 stop 再 start"
+      - "服務沒啟動（system status 不是 running）：連不上的原因寫 the container services are not running，解法寫 Start them (`container system start`)，指令用反引號包"
+      - "container 的 ID 就是它的名稱（Apple container 沒有另外的 ID）"

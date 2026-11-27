@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -291,5 +293,130 @@ func TestDetect(t *testing.T) {
 	}
 	if got := DetectCRIO(there(), file("")); got != nil {
 		t.Errorf("no CRI-O, and yet %+v", got)
+	}
+}
+
+// A stand-in for Apple's container client: what the real one prints,
+// cut down (1.7.1).
+const appleClient = `
+case "$*" in
+"system status --format json")
+  [ -n "$BOXU_TEST_STOPPED" ] && { echo '{"status":"unregistered"}'; exit 0; }
+  echo '{"host":{"architecture":"arm64","cpus":11,"operatingSystem":"Version 27.2.1 (Build 26B131)"},"paths":{"appRoot":"/Users/me/Library/Application Support/com.apple.container/"},"server":{"version":"1.7.1"},"status":"running"}' ;;
+"list --all --format json") cat <<'J'
+[{"id":"web","status":{"state":"running"},"configuration":{"creationDate":"2026-11-27T01:26:55Z",
+  "image":{"reference":"docker.io/library/alpine:latest","descriptor":{"digest":"sha256:a183"}},
+  "initProcess":{"executable":"sleep","arguments":["9999"]},"labels":{"tier":"front"},
+  "mounts":[{"destination":"/data","source":"/vols/data/volume.img","type":{"volume":{"name":"data","format":"ext4"}}},
+            {"destination":"/src","source":"/Users/me/src","type":{"virtiofs":{}}}],
+  "networks":[{"network":"mine"}],
+  "publishedPorts":[{"containerPort":80,"hostPort":18081,"proto":"tcp"}]}},
+ {"id":"job","status":{"state":"stopped"},"configuration":{"creationDate":"2026-11-27T01:26:56Z",
+  "image":{"reference":"docker.io/library/alpine:latest","descriptor":{"digest":"sha256:a183"}},
+  "initProcess":{"executable":"true","arguments":[]},"labels":{},"mounts":[],"networks":[{"network":"default"}],"publishedPorts":[]}}]
+J
+;;
+"image list --format json") echo '[{"id":"a183","configuration":{"name":"docker.io/library/alpine:latest","creationDate":"2026-11-05T18:00:31Z"},"variants":[{"platform":{"architecture":"amd64"},"size":111},{"platform":{"architecture":"'"$BOXU_TEST_ARCH"'"},"size":8940035}]}]' ;;
+"network list --format json") echo '[{"id":"mine","configuration":{"name":"mine","mode":"nat","labels":{}},"status":{"ipv4Subnet":"192.168.65.0/24"}},{"id":"default","configuration":{"name":"default","mode":"nat","labels":{"com.apple.container.resource.role":"builtin"}},"status":{"ipv4Subnet":"192.168.64.0/24"}}]' ;;
+"volume list --format json") echo '[{"id":"data","configuration":{"name":"data","driver":"local","source":"/vols/data/volume.img","creationDate":"2026-11-27T01:26:55Z"}}]' ;;
+"system df --format json") echo '{"containers":{"sizeInBytes":474726400},"images":{"sizeInBytes":310956032},"volumes":{"sizeInBytes":39882752}}' ;;
+"stop web"|"start web"|"delete --force job"|"image delete docker.io/library/alpine:latest"|"network delete mine"|"volume delete data") echo "$*" >> "$BOXU_TEST_ASKED" ;;
+"volume list --quiet") [ -f "$BOXU_TEST_ASKED.pruned" ] && echo a || { echo a; echo b; } ;;
+"volume prune") touch "$BOXU_TEST_ASKED.pruned" ;;
+"logs --follow -n 5 web") echo one; echo two ;;
+*) echo "Error: no such thing: $*" >&2; exit 1 ;;
+esac
+`
+
+// Apple's container, read through its client: who it is, what it holds,
+// what boxu asks it to do, and the services not running.
+func TestApple(t *testing.T) {
+	program(t, "container", appleClient)
+	asked := filepath.Join(t.TempDir(), "asked")
+	t.Setenv("BOXU_TEST_ASKED", asked)
+	t.Setenv("BOXU_TEST_ARCH", runtime.GOARCH)
+	e, err := OpenApple(box.Context{Name: "apple", Runtime: box.Apple})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	info, err := e.Info(ctx)
+	if err != nil || info.Version != "1.7.1" || info.OS != "macOS 27.2.1 (Build 26B131)" || info.CPUs != 11 || !info.Features.Networks || !info.Features.Volumes ||
+		info.Features.Compose || info.Features.Pods {
+		t.Fatalf("Info is %+v, %v", info, err)
+	}
+	snap, err := e.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Containers) != 2 {
+		t.Fatalf("the containers are %+v", snap.Containers)
+	}
+	job, web := snap.Containers[0], snap.Containers[1]
+	if web.Name != "web" || !web.Running() || web.Status != "Up" || web.Image != "docker.io/library/alpine:latest" || web.ImageID != "a183" ||
+		web.Command != "sleep 9999" || len(web.Ports) != 1 || web.Ports[0] != (box.Port{Public: 18081, Private: 80, Proto: "tcp"}) ||
+		strings.Join(web.Networks, ",") != "mine" || strings.Join(web.Volumes, ",") != "data" || len(web.Mounts) != 2 ||
+		web.Mounts[0] != (box.Mount{Type: "volume", Name: "data", Source: "/vols/data/volume.img", Destination: "/data"}) || web.Mounts[1].Type != "virtiofs" ||
+		web.Labels["tier"] != "front" {
+		t.Errorf("web is %+v", web)
+	}
+	if job.Running() || job.State != "stopped" || job.Status != "Stopped" || job.Command != "true" {
+		t.Errorf("job is %+v", job)
+	}
+	if len(snap.Images) != 1 || snap.Images[0].ID != "a183" || snap.Images[0].Size != 8940035 || strings.Join(snap.Images[0].Tags, ",") != "docker.io/library/alpine:latest" {
+		t.Errorf("the images are %+v", snap.Images)
+	}
+	if len(snap.Networks) != 2 || snap.Networks[0].Subnet != "192.168.65.0/24" || snap.Networks[0].Driver != "nat" || snap.Networks[0].Builtin || !snap.Networks[1].Builtin {
+		t.Errorf("the networks are %+v", snap.Networks)
+	}
+	if len(snap.Volumes) != 1 || snap.Volumes[0].Name != "data" || snap.Volumes[0].Mountpoint != "/vols/data/volume.img" {
+		t.Errorf("the volumes are %+v", snap.Volumes)
+	}
+	usage, err := e.Usage(ctx)
+	if err != nil || usage.Images != 310956032 || usage.Containers != 474726400 || usage.Volumes != 39882752 {
+		t.Errorf("Usage is %+v, %v", usage, err)
+	}
+
+	// It has no restart: a stop, then a start.
+	for _, do := range []error{e.ContainerDo(ctx, "web", box.Restart), e.RemoveContainer(ctx, "job"), e.RemoveImage(ctx, "docker.io/library/alpine:latest"),
+		e.RemoveNetwork(ctx, "mine"), e.RemoveVolume(ctx, "data")} {
+		if do != nil {
+			t.Error(do)
+		}
+	}
+	got, _ := os.ReadFile(asked)
+	if string(got) != "stop web\nstart web\ndelete --force job\nimage delete docker.io/library/alpine:latest\nnetwork delete mine\nvolume delete data\n" {
+		t.Errorf("the client was asked %q", got)
+	}
+	if pruned, err := e.PruneVolumes(ctx); err != nil || pruned.Count != 1 {
+		t.Errorf("PruneVolumes is %+v, %v", pruned, err)
+	}
+	if err := e.ContainerDo(ctx, "gone", box.Stop); err == nil || !strings.Contains(err.Error(), "no such thing") {
+		t.Errorf("a refusal is %v", err)
+	}
+	if e.PodDo(ctx, "p", box.Stop) != box.ErrUnsupported {
+		t.Error("a pod of Apple container can be stopped")
+	}
+	r, err := e.Logs(ctx, "web", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	log, _ := io.ReadAll(r)
+	r.Close()
+	if string(log) != "one\ntwo\n" {
+		t.Errorf("the log is %q", log)
+	}
+
+	// The services not started: not running, with the command that starts them.
+	t.Setenv("BOXU_TEST_STOPPED", "1")
+	_, err = e.Info(ctx)
+	if p := box.AsProblem(err); err == nil || p.State != box.NotRunning || p.Fix != "Start them (`container system start`)" {
+		t.Errorf("stopped: %+v", err)
+	}
+
+	// Found when its client is on PATH, with no address.
+	found := DetectApple(func(name string) bool { return name == "container" })
+	if len(found) != 1 || found[0] != (box.Context{Name: "apple", Runtime: box.Apple}) || len(DetectApple(func(string) bool { return false })) != 0 {
+		t.Errorf("DetectApple is %+v", found)
 	}
 }

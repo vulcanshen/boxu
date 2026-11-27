@@ -11,8 +11,8 @@
 
 boxu 把你的 container 引擎裡有什麼，一種一種列出來：compose project、pod、container、image、network、volume；cursor
 勾選的每個 context 都列在同一份清單裡。Docker 的 context 它會自己找到（Docker Desktop、OrbStack、Colima、Rancher
-Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。支援 Docker、Podman、containerd（透過 `nerdctl`）
-與 CRI-O（透過 `crictl`）。
+Desktop、用 ssh 連的遠端），引擎裡的東西一變，清單就跟著變。支援 Docker、Podman、Apple 的 `container`、
+containerd（透過 `nerdctl`）與 CRI-O（透過 `crictl`）。
 
 ![boxu：左邊是種類，旁邊是 cursor 那個種類的清單，下面是明細](docs/demo.gif)
 
@@ -185,7 +185,7 @@ boxu 讀不了的檔絕不會被蓋掉：它會先問你要不要把檔移成 `.
 ## 限制
 
 - CRI-O 只能看、不能改：它的 container 歸 kubelet 管，boxu 改了也會被它改回去。
-- 進 container 的 shell、開瀏覽器、compose 的操作，用的是引擎自己的指令（`docker`、`podman`、`nerdctl`、`crictl`），`PATH`
+- 進 container 的 shell、開瀏覽器、compose 的操作，用的是引擎自己的指令（`docker`、`podman`、`container`、`nerdctl`、`crictl`），`PATH`
   上要找得到；compose project 要 up 或 pull 時，它的 compose 檔還要在原本的位置。containerd 不記 compose 檔在哪，所以它的
   project 只能 restart 與 down，不能 up 或 pull。
 - Monitor 一頁最多四格，太長的 log 會在格子邊緣被截掉：要看完整的一行，按 `z` 放大或按 `Enter` 打開。

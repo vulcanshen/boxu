@@ -20,6 +20,7 @@ const (
 	Podman     Runtime = "podman"
 	Containerd Runtime = "containerd"
 	CRIO       Runtime = "cri-o"
+	Apple      Runtime = "container"
 )
 
 // Context is an endpoint boxu can connect to; its runtime is a property of
@@ -113,6 +114,8 @@ func (r Runtime) Features() Features {
 		return Features{Compose: true, Networks: true, Volumes: true}
 	case CRIO:
 		return Features{Pods: true, ReadOnly: true}
+	case Apple:
+		return Features{Networks: true, Volumes: true}
 	}
 	return Features{}
 }

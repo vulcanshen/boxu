@@ -56,7 +56,8 @@ func realWorld() World {
 			}
 			found := append(docker.Detect(home, os.Getenv), docker.DetectPodman(conns, os.Getenv, exists)...)
 			found = append(found, cli.DetectContainerd(exists, run, exists(strings.TrimPrefix(docker.DefaultSocket, "unix://")))...)
-			return append(found, cli.DetectCRIO(exists, os.ReadFile)...)
+			found = append(found, cli.DetectCRIO(exists, os.ReadFile)...)
+			return append(found, cli.DetectApple(func(name string) bool { _, err := exec.LookPath(name); return err == nil })...)
 		},
 		Open: func(c box.Context) (box.Engine, error) {
 			switch c.Runtime {
@@ -68,6 +69,8 @@ func realWorld() World {
 				return cli.OpenContainerd(c)
 			case box.CRIO:
 				return cli.OpenCRIO(c)
+			case box.Apple:
+				return cli.OpenApple(c)
 			}
 			return nil, &box.Problem{State: box.Unreachable, Why: "boxu cannot talk to " + string(c.Runtime) + " yet"}
 		},

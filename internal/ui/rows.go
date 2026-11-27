@@ -18,6 +18,7 @@ var runtimeGlyphs = map[box.Runtime]string{
 	box.Podman:     "\U000F01A7", // nf-md-cube_outline
 	box.Containerd: "\U000F01A7",
 	box.CRIO:       "\U000F01A7",
+	box.Apple:      "\U000F0035", // nf-md-apple
 }
 
 func dim(text string) []terminu.Span {

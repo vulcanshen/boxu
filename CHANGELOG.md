@@ -2,11 +2,11 @@
 
 Each release names the version of terminu design (tdp) it follows.
 
-## Unreleased
+## v0.2.0 — tdp v1.3.9
 
+- Built on terminu-go v1.3.11 (tdp v1.3.9).
 - Apple's `container`: found when its client is on `PATH`; its containers, images, networks and volumes, their logs,
   start, stop, restart, delete, a shell, and prune. It has no compose projects and no pods.
-- A failure of work done in the background (a compose action, the browser) is told in a toast, not an error popup.
 - The README shows the icon under its title.
 
 ## v0.1.0 — tdp v1.3.8

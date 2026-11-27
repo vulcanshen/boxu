@@ -316,7 +316,7 @@ case "$*" in
   "initProcess":{"executable":"true","arguments":[]},"labels":{},"mounts":[],"networks":[{"network":"default"}],"publishedPorts":[]}}]
 J
 ;;
-"image list --format json") echo '[{"id":"a183","configuration":{"name":"docker.io/library/alpine:latest","creationDate":"2026-11-05T18:00:31Z"},"variants":[{"platform":{"architecture":"amd64"},"size":111},{"platform":{"architecture":"'"$BOXU_TEST_ARCH"'"},"size":8940035}]}]' ;;
+"image list --format json") echo '[{"id":"a183","configuration":{"name":"docker.io/library/alpine:latest","creationDate":"2026-11-05T18:00:31Z"},"variants":[{"platform":{"architecture":"s390x"},"size":111},{"platform":{"architecture":"'"$BOXU_TEST_ARCH"'"},"size":8940035}]}]' ;;
 "network list --format json") echo '[{"id":"mine","configuration":{"name":"mine","mode":"nat","labels":{}},"status":{"ipv4Subnet":"192.168.65.0/24"}},{"id":"default","configuration":{"name":"default","mode":"nat","labels":{"com.apple.container.resource.role":"builtin"}},"status":{"ipv4Subnet":"192.168.64.0/24"}}]' ;;
 "volume list --format json") echo '[{"id":"data","configuration":{"name":"data","driver":"local","source":"/vols/data/volume.img","creationDate":"2026-11-27T01:26:55Z"}}]' ;;
 "system df --format json") echo '{"containers":{"sizeInBytes":474726400},"images":{"sizeInBytes":310956032},"volumes":{"sizeInBytes":39882752}}' ;;
